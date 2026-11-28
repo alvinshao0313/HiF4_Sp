@@ -4,6 +4,8 @@
 
 四个主模型共用的 [BRQ、GPTQ、AWQ 和 SmoothQuant 运行入口](paper_baselines/README.md) 同时覆盖 HiF4 和 MXFP4。
 
+两款 Qwen 的六任务旋转对照及无旋转条件下的增益融合消融见 [norm 融合实验](norm_fusion/README.md)。
+
 ## HiF4 转换与重构
 
 | 用途 | 实现入口 |

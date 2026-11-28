@@ -201,7 +201,7 @@ class PaperConfig(QuantizationConfig):
         if config.get("storage") != "bf16_dequantized_operands":
             raise ValueError("Expected full-scope paper QDQ checkpoint")
         self.target, self.method, self.seed = config["target"], config["method"], config["seed"]
-        if self.target not in ("mxfp4", "hif4") or self.method not in ("direct", "brq", "brq_fused", "gptq", "awq", "smoothquant", *METHOD_TARGET):
+        if self.target not in ("mxfp4", "hif4") or self.method not in ("direct", "brq", "brq_fused", "norm_fused", "walsh_online", "gptq", "awq", "smoothquant", *METHOD_TARGET):
             raise ValueError("Unknown target or baseline")
         if self.method in METHOD_TARGET and self.target != METHOD_TARGET[self.method]:
             raise ValueError(f"{self.method} requires {METHOD_TARGET[self.method]}")
@@ -270,7 +270,7 @@ class PaperConfig(QuantizationConfig):
     def activation(self, x, divisor=None, sharded=False):
         size = 64 if self.target == "hif4" else 32
         # Both HiF4 scale searches operate exclusively on stored weights.
-        transform = self.method if self.method in ("brq", "uos") else "direct"
+        transform = self.method if self.method in ("brq", "uos", "walsh_online") else "direct"
         if self.method in GROUP_SIZE:
             raise ValueError("Dual-scale activation must retain FP32 outer scales for the grouped GEMM")
         if sharded and x.shape[-1] % size:

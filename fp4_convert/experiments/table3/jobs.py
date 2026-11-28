@@ -40,6 +40,8 @@ def lock(path):
 
 
 def free_gpu(gpu):
+    if "," in str(gpu):
+        return [free_gpu(int(card)) for card in str(gpu).split(",")]
     uuid = subprocess.check_output(['nvidia-smi', '-i', str(gpu), '--query-gpu=uuid',
                                     '--format=csv,noheader']).decode().strip()
     holders = subprocess.check_output(['nvidia-smi', '--query-compute-apps=gpu_uuid,pid,process_name',

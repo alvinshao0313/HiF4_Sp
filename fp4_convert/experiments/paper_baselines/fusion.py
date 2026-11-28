@@ -6,11 +6,12 @@ import torch
 from .operands import nvfp4_to_bf16, operand, random_block
 
 
-class FusedRotation:
-    def __init__(self, source, target, seed, device):
+class ResidualNormMap:
+    """Locate each residual RMSNorm gain and all linear consumers of its output."""
+
+    def __init__(self, source, target, device):
         self.source, self.target, self.device = source, target, device
         self.size = {"hif4": 64, "mxfp4": 32}[target]
-        self.rotation = random_block(self.size, seed, device)
         kind = source.config["model_type"]
         cfg = source.config.get("text_config", source.config)
         if source.fp8:
@@ -59,6 +60,58 @@ class FusedRotation:
         missing = source.native - self.inputs.keys() - self.outputs
         if missing:
             raise ValueError(f"Unclassified NVFP4 projections: {sorted(missing)}")
+
+
+class FoldedNorm(ResidualNormMap):
+    """Move residual RMSNorm gains into weight columns without rotating any tensor."""
+
+    def __init__(self, source, target, device):
+        if source.config["model_type"] not in ("qwen3_moe", "qwen3_5"):
+            raise ValueError("Norm-only export is defined for the two Qwen text topologies")
+        super().__init__(source, target, device)
+        self.gains = {norm: source.tensor(norm).to(device).float() + self.offset
+                      for norm in self.norms}
+
+    def tensor(self, key, quantize=True):
+        source = self.source
+        if key in self.norms:
+            return torch.full_like(source.tensor(key), 1 - self.offset)
+        name, _, suffix = key.rpartition(".")
+        native = name in source.native
+        if suffix != "weight" or not (native or name in self.inputs):
+            return source.tensor(key)
+        weight = source.tensor(self.embedding if name == "lm_head" and self.tied_head else key)
+        rows, cols = weight.shape
+        if native:
+            cols *= 2
+            scales = source.tensor(name + ".weight_scale")
+            global_scale = source.tensor(name + ".weight_scale_2").to(self.device)
+        gain = self.gains[self.inputs[name]] if name in self.inputs else None
+        out = torch.empty((rows, cols), dtype=torch.bfloat16 if native else weight.dtype)
+        for start in range(0, rows, 2048):
+            sl = slice(start, start + 2048)
+            tile = weight[sl].to(self.device)
+            if native:
+                tile = nvfp4_to_bf16(tile, scales[sl].to(self.device), global_scale)
+            if gain is not None:
+                tile = tile.float() * gain
+            if native and quantize:
+                tile = operand(tile, self.target)
+            out[sl].copy_(tile)
+        return out
+
+    def metadata(self):
+        return {"rotation": "none", "activation_rotation": "none",
+                "folded_norms": sorted(self.norms), "input_consumers": self.inputs,
+                "stored_neutral_norm": 1 - self.offset,
+                "gain_rule": "stored norm + 1" if self.offset else "stored norm",
+                "source_tied_head": self.tied_head}
+
+
+class FusedRotation(ResidualNormMap):
+    def __init__(self, source, target, seed, device):
+        super().__init__(source, target, device)
+        self.rotation = random_block(self.size, seed, device)
 
     def right(self, value):
         return (value.unflatten(-1, (-1, self.size)) @ self.rotation).reshape_as(value)

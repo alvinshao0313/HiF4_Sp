@@ -5,9 +5,9 @@
 按用途列出当前工作区的自有文档（含忽略的结果文件）；不搬动实验目录，不包含第三方文档、缓存和模型数据。
 方案、历史状态及运行证据的出现不代表当前已完成或获准执行。
 
-共 506 份正文或导航文件；本索引不计入自身。
+共 519 份正文或导航文件；本索引不计入自身。
 
-## 指南与协作规则（47）
+## 指南与协作规则（48）
 
 | 文档 | 路径 |
 | --- | --- |
@@ -35,6 +35,7 @@
 | [Qwen3-30B-A3B NVFP4→HiF4 长轨迹稳定性诊断](../fp4_convert/experiments/long_trajectory_stability/README.md) | `fp4_convert/experiments/long_trajectory_stability/README.md` |
 | [H-only 解析更新与 CPU Linear 验证](../fp4_convert/experiments/matrix_only_analytic/README.md) | `fp4_convert/experiments/matrix_only_analytic/README.md` |
 | [非等价变换重建：独立实验](../fp4_convert/experiments/non_equivalent_reconstruction/README.md) | `fp4_convert/experiments/non_equivalent_reconstruction/README.md` |
+| [Qwen 的 norm 融合与在线旋转六任务消融](../fp4_convert/experiments/norm_fusion/README.md) | `fp4_convert/experiments/norm_fusion/README.md` |
 | [四种格式转换基线](../fp4_convert/experiments/paper_baselines/README.md) | `fp4_convert/experiments/paper_baselines/README.md` |
 | [Progressive error cancellation](../fp4_convert/experiments/progressive_error_cancellation/README.md) | `fp4_convert/experiments/progressive_error_cancellation/README.md` |
 | [Qwen3-235B matrix_norm 转换与四任务对照](../fp4_convert/experiments/qwen3_235b_matrix_norm/README.md) | `fp4_convert/experiments/qwen3_235b_matrix_norm/README.md` |
@@ -92,7 +93,7 @@
 | [Qwen3-30B-A3B 路由专家 MXFP4 直接转换与 R64 对照（2026-11-09）](experience/records/qwen3_mxfp4_20261109.md) | `docs/experience/records/qwen3_mxfp4_20261109.md` |
 | [2026-11-16：格式转换补充实验实施](experience/records/thesis_format_conversion_20261116.md) | `docs/experience/records/thesis_format_conversion_20261116.md` |
 
-## 方案与历史（65）
+## 方案与历史（66）
 
 | 文档 | 路径 |
 | --- | --- |
@@ -101,6 +102,7 @@
 | [vLLM v0.27.0 NVFP4 Emulation 局部回移设计说明](../NVFP4/plans/2026-08-21-vllm-v027-nvfp4-emulation-backport-design-cn.md) | `NVFP4/plans/2026-08-21-vllm-v027-nvfp4-emulation-backport-design-cn.md` |
 | [vLLM v0.27.0 NVFP4 Dense + MoE Emulation 局部回移实施计划](../NVFP4/plans/2026-08-21-vllm-v027-nvfp4-emulation-backport-plan-cn.md) | `NVFP4/plans/2026-08-21-vllm-v027-nvfp4-emulation-backport-plan-cn.md` |
 | [NVFP4 转 HiF4 与 MXFP4 的论文主实验](../Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-19-fp4-paper-experiments-cn.md) | `Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-19-fp4-paper-experiments-cn.md` |
+| [论文附录表 14–21 待补实验（2026-11-28 更新）](../Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-26-fp4-appendix-14-21-prompt.txt) | `Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-26-fp4-appendix-14-21-prompt.txt` |
 | [Qwen3-30B-A3B 原生 NVFP4 → HiF4 MoE E2E DIAG/R64 消融实验计划（不使用 Teacher-CoT）](../Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-21-qwen3-30b-a3b-native-nvfp4-to-hif4-moe-e2e-ablation-no-teacher-cot-plan-cn.md) | `Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-21-qwen3-30b-a3b-native-nvfp4-to-hif4-moe-e2e-ablation-no-teacher-cot-plan-cn.md` |
 | [Qwen3-30B-A3B Native NVFP4 → HiF4：Task 14+ 重构后正式实验重规划](../Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-25-qwen3-30b-a3b-native-nvfp4-to-hif4-moe-task14-plus-refactor-replan-cn.md) | `Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-25-qwen3-30b-a3b-native-nvfp4-to-hif4-moe-task14-plus-refactor-replan-cn.md` |
 | [Qwen3-30B-A3B HiF4 E2–E7 vLLM Runtime Kernel 设计](../Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-28-vllm-hif4-e2-e7-runtime-kernel-design-cn.md) | `Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-08-28-vllm-hif4-e2-e7-runtime-kernel-design-cn.md` |
@@ -162,7 +164,7 @@
 | [B 模型追加 BF16 Router 校准](../fp4_convert/experiments/reasoning_trace_router_bf16/PLAN.md) | `fp4_convert/experiments/reasoning_trace_router_bf16/PLAN.md` |
 | [残差分支 LoRA 补偿实验大纲](../fp4_convert/experiments/residual_lora_compensation/PLAN.md) | `fp4_convert/experiments/residual_lora_compensation/PLAN.md` |
 
-## 原位运行证据与生成报告（353）
+## 原位运行证据与生成报告（364）
 
 | 文档 | 路径 |
 | --- | --- |
@@ -313,7 +315,18 @@
 | [gpu_before_formal.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/gpu_before_formal.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/gpu_before_formal.txt` |
 | [gpu_before_probe.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/gpu_before_probe.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/gpu_before_probe.txt` |
 | [workspace_status.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/workspace_status.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/nvfp4_gpqa/native_tp4_fixedkv_20261109T081227Z/workspace_status.txt` |
+| [hif4_exit.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/hif4_exit.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/hif4_exit.txt` |
+| [mxfp4_exit.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/mxfp4_exit.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/mxfp4_exit.txt` |
+| [mxfp4_fused_exit.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/mxfp4_fused_exit.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/brq_vs_online_walsh_six_20261127/q30/ops/mxfp4_fused_exit.txt` |
 | [四个模型的 NVFP4、直转 MXFP4、直转 HiF4 评测](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261125T021000Z/report.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261125T021000Z/report.txt` |
+| [四个模型的 NVFP4、直转 MXFP4、直转 HiF4 评测](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261126T125500Z/report.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261126T125500Z/report.txt` |
+| [四个模型的 NVFP4、直转 MXFP4、直转 HiF4 评测](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261127T102200Z/report.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/external_20261127T102200Z/report.txt` |
+| [exit_hif4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/exit_hif4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/exit_hif4.txt` |
+| [exit_mxfp4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/exit_mxfp4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/exit_mxfp4.txt` |
+| [pid_hif4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/pid_hif4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/pid_hif4.txt` |
+| [pid_mxfp4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/pid_mxfp4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/pid_mxfp4.txt` |
+| [reload_exit_hif4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/reload_exit_hif4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/reload_exit_hif4.txt` |
+| [reload_exit_mxfp4.txt](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/reload_exit_mxfp4.txt) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/norm_fusion_six_20261127/q30/reload_exit_mxfp4.txt` |
 | [FP4 论文逐项实验规划与已有结果](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/EXPERIMENT_TABLE.md) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/EXPERIMENT_TABLE.md` |
 | [FP4论文实验的三机分工](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/SERVER_ASSIGNMENT.md) | `Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/SERVER_ASSIGNMENT.md` |
 | [235B E4 四卡样本并行加速短测](../Native_NVFP4_HiF4_Linear_Puncture/results/qwen3_235b_transfer/acceleration_20261003T121157Z/REPORT.md) | `Native_NVFP4_HiF4_Linear_Puncture/results/qwen3_235b_transfer/acceleration_20261003T121157Z/REPORT.md` |

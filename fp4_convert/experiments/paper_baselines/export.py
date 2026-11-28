@@ -34,6 +34,9 @@ def export(source, output, target, method, seed, device, calibration=None):
         if method == "brq_fused":
             from .fusion import FusedRotation
             fusion = FusedRotation(checkpoint, target, seed, device)
+        elif method == "norm_fused":
+            from .fusion import FoldedNorm
+            fusion = FoldedNorm(checkpoint, target, device)
         folder = Path(temp) / "model"
         folder.mkdir()
         calibration_info = {}
@@ -145,7 +148,10 @@ def export(source, output, target, method, seed, device, calibration=None):
         (folder / "conversion.json").write_text(json.dumps({
             "source": str(checkpoint.root), "target": target, "method": method,
             "seed": seed, "operand_storage": "BF16 QDQ", **scope, **calibration_info,
-            **scale_info,
+            **scale_info, **({"source_id": checkpoint.source_id()} if method in ("norm_fused", "brq_fused", "walsh_online") else {}),
+            **({"walsh": {"group_size": 64 if target == "hif4" else 32, "basis": "normalized natural-order Sylvester",
+                          "random_signs": False, "normalized": True, "projections": "all native NVFP4",
+                          "activation": "online", "weight": "offline"}} if method == "walsh_online" else {}),
             **({"fusion": fusion.metadata()} if fusion is not None else {})}, indent=2) + "\n")
         for file in checkpoint.root.iterdir():
             if file.suffix.lower() == ".md" and not file.name.lower().startswith("license"):
@@ -163,7 +169,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--target", required=True, choices=["hif4", "mxfp4"])
-    parser.add_argument("--method", choices=["direct", "brq", "brq_fused", "gptq", "awq", "smoothquant", *METHOD_TARGET], default="direct")
+    parser.add_argument("--method", choices=["direct", "brq", "brq_fused", "norm_fused", "walsh_online", "gptq", "awq", "smoothquant", *METHOD_TARGET], default="direct")
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--device", choices=["cuda", "cpu"], default="cpu")

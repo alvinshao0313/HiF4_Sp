@@ -46,7 +46,7 @@ def check_raw(plan, config, status):
         task, = counts
         count = counts[task]
         engine = read(output/'runtime_config.json')
-        expected = dict(tensor_parallel_size=1, kv_cache_dtype='bfloat16', max_model_length=40960,
+        expected = dict(tensor_parallel_size=config.get('tp', 1), kv_cache_dtype='bfloat16', max_model_length=40960,
                         max_num_seqs=128,max_num_batched_tokens=8192,seed=seed)
         if any(engine.get(k) != v for k,v in expected.items()):
             raise ValueError(f'Wrong effective reasoning configuration: {output}')
@@ -58,7 +58,7 @@ def check_raw(plan, config, status):
         results[task] = dict(**result,prompt_audit=str(prompt),prompt_sha256=digest(prompt),
                              runtime_config=str(output/'runtime_config.json'))
     for task, row in results.items():
-        row.update(seed=seed, task=task, config=config['id'], tp=1, exit_code=0, gpu=status['gpu'],
+        row.update(seed=seed, task=task, config=config['id'], tp=config.get('tp', 1), exit_code=0, gpu=status['gpu'],
                    job_status=status['job_status'],results_sha256=digest(row['results']),
                    plan_sha256=status['plan_sha256'], checkpoint_receipt_sha256=status['checkpoint_receipt_sha256'],
                    reference_sha256=references[task]['sha256'], verified_at=now())
@@ -74,7 +74,7 @@ def accepted(root, config, task, seed, qualification=False):
     status = read(row['job_status'])
     expected = (40 if task in QA else 8) if qualification else (QA|REASONING)[task]
     if (row['config'] != config['id'] or row['task'] != task or row['seed'] != seed
-            or row['plan_sha256'] != digest(root/'plan.json') or row['tp'] != 1
+            or row['plan_sha256'] != digest(root/'plan.json') or row['tp'] != config.get('tp', 1)
             or row['metric'] != METRICS[task] or row['count'] != expected
             or row['exit_code'] != 0 or status['status'] != 'completed' or status['exit_code'] != 0
             or status['config'] != config['id'] or status['qualification'] != qualification
@@ -88,9 +88,10 @@ def accepted(root, config, task, seed, qualification=False):
 
 
 def commands(root, config, counts, seed, output, qualification):
+    tp = config.get('tp', 1)
     if set(counts) <= set(QA):
         model_args = (f"pretrained={config['checkpoint']},dtype=auto,trust_remote_code=True,"
-                      "tensor_parallel_size=1,max_model_len=4096,kv_cache_dtype=bfloat16,enforce_eager=False,"
+                      f"tensor_parallel_size={tp},max_model_len=4096,kv_cache_dtype=bfloat16,enforce_eager=False,"
                       "gpu_memory_utilization=0.90,max_num_seqs=128,max_num_batched_tokens=8192,seed=1234")
         cmd = ['fp4_convert.experiments.paper_baselines.entry','lm_eval','--model','vllm',
                '--model_args',model_args,'--tasks',','.join(counts),'--num_fewshot','0','--batch_size','128',
@@ -98,7 +99,7 @@ def commands(root, config, counts, seed, output, qualification):
         return cmd + (['--limit','40'] if qualification else [])
     task, = counts
     cmd = ['fp4_convert.experiments.paper_baselines.reasoning',root/'plan.json',config['id'],
-           task,str(seed),output,'--tp','1']
+           task,str(seed),output,'--tp',str(tp)]
     return cmd + (['--max-samples',str(counts[task])] if qualification else [])
 
 

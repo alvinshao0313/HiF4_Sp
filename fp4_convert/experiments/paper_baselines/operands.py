@@ -20,6 +20,9 @@ def operand(x, target, method="direct", seed=None):
     size = {"mxfp4": 32, "hif4": 64}[target]
     if x.shape[-1] % size:
         raise ValueError(f"Input width {x.shape[-1]} splits a {target} block")
+    if method == "walsh_online":
+        from .walsh import online_operand
+        return online_operand(x, target)
     if method == "uos" and target == "mxfp4":
         from .scale_methods import uos_operand
         return uos_operand(x)
