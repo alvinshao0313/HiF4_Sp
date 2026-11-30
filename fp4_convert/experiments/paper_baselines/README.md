@@ -64,3 +64,24 @@ CUDA_VISIBLE_DEVICES=4,5 python -m "$P.smoke" "$RUN/brq-fused-mxfp4-seed17" "$RU
 三轮推理使用 `reasoning.py`，沿用根目录 `main.py` 的结果保存与相同的lighteval Pipeline；独立传入引擎及采样种子、模型推荐参数，避免修改其他活动实验依赖的公共入口。每个任务/种子使用独立模型视图与预测缓存，数据路径及摘要固定在 `data/manifest.json`，GPQA使用ModelScope的198题。默认任务prompt和评分保持不变；本机LCB指标的历史名称含`:16`，但实际任务的`num_samples=1`，执行时再次核验每题只有一份回答。两模型的输出上限均为32768、上下文40960，FA2、编译/CUDA Graph、max_num_seqs=128、max_num_batched_tokens=8192。
 
 `results.py` 核对完整题数、逐题分数与汇总一致性、生成次数和实际采样参数后，写入 `scores.csv` 与 `LaTeX/tables/single_methods_results.tex`。推理任务只有三个种子均完成才填均值；未完成项保持空白。QA同时保留acc和acc_norm，以便与外机基线对齐。短测目录不参与正式结果汇总。
+
+### WikiText 上的逐块旋转对照
+
+以无旋转、保留 RMSNorm 增益的源模型逐层处理相同的 32 段 WikiText-2 验证集正文，截取投影量化前的 BF16 激活。在深度最接近模型中点的原生 NVFP4 投影中，两款 Qwen 取完整自注意力的 `q_proj`，两款 Nemotron 取 Mamba 的 `in_proj`。同一幅图的三种方法取完全相同的源输入，HiF4 用 G64，MXFP4 用 G32。
+
+在每段正文中枚举连续 128 个 token（步长 1）和连续 128 个通道（步长 128）。全窗和窗内至少一个量化组均须满足固定 R 的平均 MSE 更低，且在至少 65/128 个 token 上 MSE 更低。该组还须包含符合原机制条件的非零块，即标准 Walsh 的第零坐标达到绝对峰值，其峰值能量占比与 MSE 均高于固定 R。在所有合格窗中按全窗降幅 `1 − MSE_R / MSE_H` 取最大者，并列时取段序、token 起点和通道起点较早者。窗内按同一降幅选择合格组，最后按 `(MSE_H − MSE_R) / mean(x²)` 在该组符合机制条件的 token 中选出星号样例。每款模型、每种格式独立选样。
+
+曲面高度为激活绝对值。表中分别统计星号 token 的入选块、同组全部 128 个 token 和完整窗口。在每一范围内，MSE 由带符号激活与真实目标格式反量化值逐元素计算，峰值能量占比对非零块等权平均。`window_selected/*-selection.json` 保存窗口坐标、筛选数量、筛选前的窗口分布及所选窗口的逐 token 比较。`window_selected/window_metrics.json` 和 `*-window-values.npz` 保存重放的数值与原始或旋转后的带符号坐标和反量化值。原目录中的 `*-examples.json` 保留筛选前全体非零块的 MSE 及旧版单块选样记录。[语料与逐块总体统计](../../../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/rotation_wiki_blocks_20261130) · [按完整窗口重选的证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/paper_baselines/rotation_wiki_blocks_20261130/window_selected)
+
+在仓库根目录以 hif4 运行；采集、筛选与窗口量化各使用调用者分配的一张 GPU。窗口步骤会重新量化全部展示值并复核入选块。已有 window_selected/window_metrics.json 与该目录的四份窗口 NPZ 时，直接运行最后一条即可在 CPU 重绘。
+
+```bash
+python -m fp4_convert.experiments.paper_baselines.rotation_inputs
+python -m fp4_convert.experiments.paper_baselines.rotation_examples --model Q30
+python -m fp4_convert.experiments.paper_baselines.rotation_examples --model Q4Q
+python -m fp4_convert.experiments.paper_baselines.rotation_examples --model N9
+python -m fp4_convert.experiments.paper_baselines.rotation_examples --model N30
+python -m fp4_convert.experiments.paper_baselines.rotation_window_selection
+python -m fp4_convert.experiments.paper_baselines.rotation_windows --window-selected
+python LaTeX/figures/draw_rotation_wiki_examples.py
+```
