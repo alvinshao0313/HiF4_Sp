@@ -1,6 +1,6 @@
 # Qwen3-30B-A3B routed-expert MXFP4
 
-隔离实验：原生 NVFP4、直接 MXFP4、R64＋MXFP4，以及新增的 FHT32＋MXFP4 对照。仅替换 48 层、128 个专家的
+隔离实验：原生 NVFP4、直接 MXFP4、RegH＋MXFP4，以及新增的 FHT32＋MXFP4 对照。仅替换 48 层、128 个专家的
 gate/up/down 共 18,432 个矩阵；Attention、Router、Embedding、Norm、LM Head、路由、
 top-8、归一化、专家求和及 TP 通信使用原实现。完整模型并非全 MXFP4。
 
@@ -13,12 +13,12 @@ top-8、归一化、专家求和及 TP 通信使用原实现。完整模型并�
 - MXFP4：沿 K 每 32 元素，E2M1 最近偶数舍入并饱和到 ±6；
   `e=clamp(floor(log2(amax))-2,-127,127)`，全零组 `e=0`；E8M0 字节为 `e+127`。
   CPU 用 `frexp`、GPU 用 FP32 指数位实现 floor，避免近二次幂的 log2 舍入。
-- R64 使用项目 `diag_gradient/r64_transform.py` 中的固定 regular Hadamard，
+- RegH 使用项目 `diag_gradient/r64_transform.py` 中的固定 regular Hadamard，
   `[out,in]` 权重右乘 R，输入右乘 R。源 BF16 权重／激活旋转时为 FP32，直接量化
   FP32 旋转结果，中间不舍入 BF16。gate/up 与 SwiGLU 后的 down 分开处理。
 - FHT32 使用标准 Sylvester `H2⊗5/sqrt(32)`，自然顺序，无随机符号或置换。
   权重和激活沿连续 K32 块做五级 FP32 蝶形加减，最后归一化并直接量化；在线
-  FHT 与 group32 QDQ 融合。它与 regular R64 的块大小、矩阵结构均不同。
+  FHT 与 group32 QDQ 融合。它与 regular RegH 的块大小、矩阵结构均不同。
 - 在线 Triton QDQ 输出 BF16，packed GEMM 内部解码权重为 BF16、FP32 累加；
   down 的路由权重在 BF16 输出舍入前相乘，最后使用原 `moe_sum`。
 - SwiGLU 调用原生 `apply_moe_activation`；独立参考保留 SiLU 先舍入 BF16、
@@ -40,7 +40,7 @@ python -m fp4_convert.experiments.qwen3_mxfp4.convert \
   --output /path/to/new/direct_checkpoint --variant direct --threads 8
 ```
 
-R64 用 `--variant r64` 和独立输出目录，仍从同一 NVFP4 源转换。转换器拒绝覆盖，
+RegH 用 `--variant r64` 和独立输出目录，仍从同一 NVFP4 源转换。转换器拒绝覆盖，
 逐片重载核验全部输出，保留非专家名称、形状、dtype、字节摘要和辅助文件；全部成功后
 才写完整 `model.safetensors.index.json`。`conversion.json` 保存覆盖、校验、来源及代码摘要。
 FHT32 使用 `--variant fht32`；元数据另外冻结实际 H32 矩阵摘要，仍从原始 NVFP4 独立转换。
@@ -72,19 +72,19 @@ GPU 算子与短测 RUN：`Native_NVFP4_HiF4_Linear_Puncture/results/qwen3_mxfp4
 `prepare_weights.py --root RUN` 仅 CPU 顺序生成两组权重。`workflow.py prepare --root RUN
 --baseline NATIVE_RUN` 冻结协议、源码摘要及原生进程身份；随后 `workflow.py run --root RUN`
 为一次性顺序控制器，拒绝重复运行，不自动重试。它等待原生任务完整结束及自身 worker
-释放，再执行 direct GPU 检查 → direct 短测／正式 → R64 GPU 检查 → R64 短测／正式。
+释放，再执行 direct GPU 检查 → direct 短测／正式 → RegH GPU 检查 → RegH 短测／正式。
 发生失败即退出，保留日志和未完成状态，不修改协议或停止其他任务。
 
 用户追加指定直转 GPU0–3，并授权仅替换旧等待控制器后，使用 `parallel_workflow.py`
 接续：先完成直接版 GPU 验证，在 GPU0–3 执行 direct 短测／正式，等待原生结束并释放
-自身 worker，再在 GPU4–7 执行 R64 验证／短测／正式。两个候选复用已验证权重，
+自身 worker，再在 GPU4–7 执行 RegH 验证／短测／正式。两个候选复用已验证权重，
 不修改原生源码、输出或进程；失败即退出，不自动重试。新控制器实际命令与 PID 见
 当前 RUN 的 `workflow_launch.json`，当前阶段见 `workflow_status.json`。
 本次短测已实际完成；修正后置 LM Head 方法核验后，通过实际推理源码哈希及证据摘要
 复用该短测，正式回答写入独立新目录。旧失败状态和原始短测输出完整保留。
 
 每组短测仅 26 题×10×64 token，正式为 198 题×10×32768 token；TP4、
-direct 使用 GPU0–3，原生及 R64 使用 GPU4–7；
+direct 使用 GPU0–3，原生及 RegH 使用 GPU4–7；
 batch256、8192 batched tokens、40960 上下文、32 GiB/卡 BF16 KV、eager。
 thinking 开启，seed1234、temperature0.6、top_p0.95、top_k20、min_p0。
 复用原生实际数据、prompt、选项顺序、tokenizer 和评分，所有缓存独立。
@@ -108,7 +108,7 @@ thinking 开启，seed1234、temperature0.6、top_p0.95、top_k20、min_p0。
 全部实际输入，再写独立汇总。拒绝覆盖已有汇总。
 
 本次结果在当前正式 RUN 的 `answer_review_20261110_v2/reviewed_summary.json`：
-原生 62.8788%、直接 59.6970%、R64 59.1414%；分母均为 1980，未提交答案仍计 0。
+原生 62.8788%、直接 59.6970%、RegH 59.1414%；分母均为 1980，未提交答案仍计 0。
 特殊判定、逐回答分数、原始分数和全部摘要均保留，详见运行记录。
 
 ## FHT32 四卡对照

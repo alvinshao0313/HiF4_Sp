@@ -8,7 +8,7 @@
 > 日期：2026-09-01  
 > 目标模型：`nvidia/Qwen3-30B-A3B-NVFP4`  
 > 主目标：解释 **NVFP4→HiF4 格式转换如何破坏推理精度**。  
-> 次目标：在主机制明确后，解释 R64 与 DIAG 各自改变了损失链条中的哪一环。  
+> 次目标：在主机制明确后，解释 RegH 与 DIAG 各自改变了损失链条中的哪一环。\
 > 主实验环境：复用 `Native_NVFP4_HiF4_Linear_Puncture/experiments/long_trajectory_stability/` 中正在建设的可插桩、可干预半语义级 replay runtime。  
 > 重要现状：该 replay runtime **尚未完全搭建完成**。本计划不能假定其当前已可用于正式因果实验，必须按本文定义的能力门禁逐级解锁。  
 > 执行者：Cursor。Cursor 负责按本文实现增量实验、运行、监控、整理结果；不得另起第二套 replay/runtime，不得自行改变研究问题或阈值。
@@ -49,13 +49,13 @@ LiveCodeBench E0 Pass → E1 Fail
 
 - **RQ1：格式转换误差在哪里产生，怎样在 48 层中累计？**
 - **RQ2：这些连续数值误差怎样变成 token 轨迹分叉，并最终变成真实代码精度损失？**
-- **RQ3：R64 与 DIAG 分别改变了 RQ1/RQ2 链条中的哪一环？**
+- **RQ3：RegH 与 DIAG 分别改变了 RQ1/RQ2 链条中的哪一环？**
 
 主次关系必须固定：
 
 ```text
 E0 ↔ E1：主实验，解释格式转换为什么损失推理精度
-E1 ↔ E2：次实验，解释 R64 改变什么
+E1 ↔ E2：次实验，解释 RegH 改变什么
 E1 ↔ E3：次实验，解释 DIAG 改变什么
 E4：本计划不做
 ```
@@ -70,12 +70,12 @@ E4：本计划不做
 |---|---|---|
 | E0 | Native NVFP4 | 数值、轨迹与任务正确性参考 |
 | E1 | Direct HiF4 | **主研究对象：纯格式转换损失** |
-| E2 | R64-only | 旋转机制探针 |
+| E2 | RegH-only | 旋转机制探针 |
 | E3 | adopted fusable DIAG | DIAG 机制探针 |
 
 明确排除：
 
-- E4 adopted fusable DIAG + R64；
+- E4 adopted fusable DIAG + RegH；
 - E5–E7；
 - 新训练 DIAG；
 - 新 rotation 方案；
@@ -1562,7 +1562,7 @@ all features
 
 ---
 
-# 23. RQ3：E2 R64 只沿 RQ1/RQ2 已找到的关键链路复测
+# 23. RQ3：E2 RegH 只沿 RQ1/RQ2 已找到的关键链路复测
 
 E2 不重新跑一套完整机制发现流程。
 
@@ -1573,13 +1573,13 @@ E2 不重新跑一套完整机制发现流程。
 - 相同 critical layers；
 - 相同 divergence cases。
 
-## 23.1 R64 无量化等价控制——必须有
+## 23.1 RegH 无量化等价控制——必须有
 
 在 RQ1 drill-down 找出的关键 Linear 上：
 
 - 复用当前 E2 transform/fold 语义；
 - 关闭 HiF4 QDQ；
-- 比较 R64 BF16 路径与未旋转 BF16 路径输出。
+- 比较 RegH BF16 路径与未旋转 BF16 路径输出。
 
 必须确认：
 
@@ -1591,9 +1591,9 @@ E2 不重新跑一套完整机制发现流程。
 
 该控制回答：
 
-> E2 的差异来自 `R64 × HiF4 quantization`，而不是把 R64 本身误描述为信息损失。
+> E2 的差异来自 `RegH × HiF4 quantization`，而不是把 RegH 本身误描述为信息损失。
 
-## 23.2 R64 前后分布变化
+## 23.2 RegH 前后分布变化
 
 只在关键 quantizer inputs 上记录：
 
@@ -1681,7 +1681,7 @@ local error norm 降低
 
 DIAG 的机制假设只能作为待验证假设：
 
-> DIAG 更可能通过通道尺度/幅值重分配减少局部格式转换误差；R64 更可能通过局部能量混合改变 group 分布与 error direction。
+> DIAG 更可能通过通道尺度/幅值重分配减少局部格式转换误差；RegH 更可能通过局部能量混合改变 group 分布与 error direction。
 
 若结果不支持，不允许强行这样总结。
 
@@ -1955,7 +1955,7 @@ STOP_TAIL_INTERVENTION = true
 
 只对相同 probes/critical layers：
 
-- R64 BF16 no-quant control；
+- RegH BF16 no-quant control；
 - distribution change；
 - q/G/router/final direction；
 - trajectory repair。
@@ -2055,12 +2055,12 @@ first divergence 处 amax 较大
 
 只有 reset/injection/frozen-router 等干预才用于“导致/放大”表述。
 
-## 30.2 不得把 R64 描述为本身丢信息
+## 30.2 不得把 RegH 描述为本身丢信息
 
-R64 是正交变换。必须说：
+RegH 是正交变换。必须说：
 
 ```text
-R64 改变了 HiF4 QDQ 前的局部能量排布，从而改变量化误差大小和/或方向。
+RegH 改变了 HiF4 QDQ 前的局部能量排布，从而改变量化误差大小和/或方向。
 ```
 
 ## 30.3 不得把 hidden NMSE 当充分指标
@@ -2119,8 +2119,8 @@ E2 hidden NMSE 更小
 
 ## RQ3
 
-15. R64 主要改变局部误差大小、分布、方向还是传播增益？
-16. 为什么 R64 对不同 case 可能表现不同？
+15. RegH 主要改变局部误差大小、分布、方向还是传播增益？
+16. 为什么 RegH 对不同 case 可能表现不同？
 17. DIAG 主要修复的是幅值/尺度分布、局部 injection 还是下游 propagation？
 18. E2/E3 的 task-level recovery 是否能被前述机制指标解释？
 

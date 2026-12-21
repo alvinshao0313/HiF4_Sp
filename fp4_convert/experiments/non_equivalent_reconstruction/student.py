@@ -1,4 +1,4 @@
-"""Train the actual folded norm and weight matrices, with fixed activation R64."""
+"""Train the actual folded norm and weight matrices, with fixed activation RegH."""
 from __future__ import annotations
 
 import math

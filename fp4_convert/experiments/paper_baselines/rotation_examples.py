@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from vllm.model_executor.layers.quantization.hif4_transform_triton import hif4_r64_quantize_hifx4_triton
-from ..diag_gradient.r64_transform import r64_matrix
+from ..fixed_rotations import regh_matrix
 from ..norm_fusion.q30_rotation_check import block_matrix, reference_qdq
 from ..qwen3_mxfp4_r16x2.kernels import activation_qdq as r32_qdq
 from ..qwen3_mxfp4_r16x2.transform import r16x2_matrix
@@ -40,7 +40,7 @@ def score_format(x, offsets, row_ids, token_ids, fmt):
         raise ValueError(f"Incomplete {fmt} input group")
     raw = x.reshape(-1, size)
     h = block_matrix(size, signed=False).cuda()
-    r = r64_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
+    r = regh_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
     r = r.cuda()
     for matrix in (h, r):
         torch.testing.assert_close(matrix.T @ matrix, torch.eye(size, device="cuda", dtype=torch.float64),

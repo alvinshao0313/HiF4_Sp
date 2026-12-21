@@ -6,6 +6,8 @@
 
 ## 阅读与统计口径
 
+矩阵名称已与[转换工程](../../../fp4_convert/README.md#matrices)统一。表中 RegH 为固定 64 维正则 Hadamard 矩阵。运行编号、导出目录及清单中的底层键（如 `fixed_r64`）保留原值，以便追溯。
+
 - 下文按**测试数据集 → 优化方案 → 指标**逐条展开；同模型、同输入/评分和运行口径的完整结果尽量合表。每表都写固定设置、方法变化项、分表原因和论文使用边界。表号T05已并入T04，保留编号以避免混淆来源。
 - “单次结果”表示1轮、每题1次；“每题5/10次均值；1轮”表示一次运行内多采样；“5轮均值；每题1次”表示5次完整运行。**这些都不是5个训练种子。** BF16 GPQA是3个显式seed；其他固定seed重复不代表独立seed不确定性。详见每表。
 - 指标默认百分数；ARC使用raw acc，LCB使用pass@1或其多采样平均，AIME/GPQA平均不是pass@k；PPL、NMSE、KL、NLL和耗时单列单位。题数列不含重复倍数：例如198题×10采样=1980回答。
@@ -57,11 +59,11 @@
 | T30 | 残差 LoRA：各自输入上的配对局部统计 | 36 |
 | T31 | 4B 阈值研究：合成分布与权重局部 NMSE | 18 |
 | T32 | 4B 阈值研究：激活校准及跨域迁移 | 14 |
-| T33 | 8B QAT 早期穿刺：DIAG / H4 / R64 | 9 |
+| T33 | 8B QAT 早期穿刺：DIAG / H4 / RegH | 9 |
 | T34 | 论文新基线实现：CPU 真实投影短测 | 6 |
 | T35 | 五轮尚未齐全：已完成的逐轮结果 | 43 |
 | T36 | MXFP4 二级 scale：MoE 局部性能 | 96 |
-| T37 | MXFP4 单卡局部算子：R64 / H32 / R16x2 / UOS | 24 |
+| T37 | MXFP4 单卡局部算子：RegH / H32 / R16x2 / UOS | 24 |
 | T38 | Ban 自生成校准早期6专家预算：只完成两轮 | 2 |
 
 ## T01　无 AIME 补充实验：五轮完整重测
@@ -76,11 +78,11 @@
 
 | 测试数据／指标域 | 优化方案 | 结果 | 题数／统计单位数 | 几次均值 | 方法超参／变化项 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARC-C | R64＋HiF4 scale（full） | 51.2628 % | 1172 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线R64；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
-| ARC-E | R64＋HiF4 scale（full） | 77.3990 % | 2376 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线R64；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
-| GSM8K | R64＋HiF4 scale（full） | 95.5421 % | 1319 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线R64；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
-| LiveCodeBench v6 | R64＋HiF4 scale（full） | 52.6857 % | 175 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线R64；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
-| MMLU-Pro | R64＋HiF4 scale（full） | 75.0997 % | 12032 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线R64；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
+| ARC-C | RegH＋HiF4 scale（full） | 51.2628 % | 1172 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线RegH；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
+| ARC-E | RegH＋HiF4 scale（full） | 77.3990 % | 2376 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线RegH；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
+| GSM8K | RegH＋HiF4 scale（full） | 95.5421 % | 1319 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线RegH；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
+| LiveCodeBench v6 | RegH＋HiF4 scale（full） | 52.6857 % | 175 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线RegH；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
+| MMLU-Pro | RegH＋HiF4 scale（full） | 75.0997 % | 12032 | 5轮均值；每题1次 | G64；S0 offset=-2,-1,0,1,2；每块8种e8/e4；固定在线RegH；直接保存搜索QDQ值 | 5个独立完整运行、固定任务 seed；非5个训练种子；data-free |
 
 ## T02　干净校准主方法：S1K / 自生成轨迹及 Router 追加
 
@@ -165,7 +167,7 @@
 | ARC-C | diag | 50.6826 % | 1172 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'diag': 0.015} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-C | direct_hif4 | 50.3413 % | 1172 | 单次结果 | 无重构训练；direct_hif4 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-C | existing_two_stage | 51.6212 % | 1172 | 单次结果 | E4 DIAG重构后追加group_top_mass；非原生单阶段初始化 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
-| ARC-C | fixed_r64 | 52.0478 % | 1172 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
+| ARC-C | RegH | 52.0478 % | 1172 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-C | group_top_mass（2026-09-30独立验收轮） | 51.6212 % | 1172 | 单次结果 | 原生；或E4→group G64/top-mass router KL两阶段 | 曾复用于后续报告；不可与同一原始回答再次平均；与10月模块消融同评测口径，单列原始轮，未混算均值 |
 | ARC-C | matrix | 51.7918 % | 1172 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-C | matrix_norm | 51.8771 % | 1172 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.00030000000000000003, 'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
@@ -182,7 +184,7 @@
 | ARC-E | diag | 77.5253 % | 2376 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'diag': 0.015} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-E | direct_hif4 | 78.4091 % | 2376 | 单次结果 | 无重构训练；direct_hif4 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-E | existing_two_stage | 78.4512 % | 2376 | 单次结果 | E4 DIAG重构后追加group_top_mass；非原生单阶段初始化 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
-| ARC-E | fixed_r64 | 78.6195 % | 2376 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
+| ARC-E | RegH | 78.6195 % | 2376 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-E | group_top_mass（2026-09-30独立验收轮） | 78.4512 % | 2376 | 单次结果 | 原生；或E4→group G64/top-mass router KL两阶段 | 曾复用于后续报告；不可与同一原始回答再次平均；与10月模块消融同评测口径，单列原始轮，未混算均值 |
 | ARC-E | matrix | 77.9882 % | 2376 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | ARC-E | matrix_norm | 78.7879 % | 2376 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.00030000000000000003, 'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
@@ -199,7 +201,7 @@
 | GSM8K | diag | 95.1478 % | 1319 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'diag': 0.015} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | GSM8K | direct_hif4 | 94.9204 % | 1319 | 单次结果 | 无重构训练；direct_hif4 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | GSM8K | existing_two_stage | 95.2995 % | 1319 | 单次结果 | E4 DIAG重构后追加group_top_mass；非原生单阶段初始化 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
-| GSM8K | fixed_r64 | 95.3753 % | 1319 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
+| GSM8K | RegH | 95.3753 % | 1319 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | GSM8K | group_top_mass（2026-09-30独立验收轮） | 95.2237 % | 1319 | 单次结果 | 原生；或E4→group G64/top-mass router KL两阶段 | 曾复用于后续报告；不可与同一原始回答再次平均；与10月模块消融同评测口径，单列原始轮，未混算均值 |
 | GSM8K | matrix | 95.3753 % | 1319 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | GSM8K | matrix_norm | 95.0720 % | 1319 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.00030000000000000003, 'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
@@ -216,7 +218,7 @@
 | LiveCodeBench v6 | diag | 50.8571 % | 175 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'diag': 0.015} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | LiveCodeBench v6 | direct_hif4 | 46.8571 % | 175 | 单次结果 | 无重构训练；direct_hif4 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | LiveCodeBench v6 | existing_two_stage | 54.8571 % | 175 | 单次结果 | E4 DIAG重构后追加group_top_mass；非原生单阶段初始化 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
-| LiveCodeBench v6 | fixed_r64 | 51.4286 % | 175 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
+| LiveCodeBench v6 | RegH | 51.4286 % | 175 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | LiveCodeBench v6 | group_top_mass（2026-09-30独立验收轮） | 54.8571 % | 175 | 单次结果 | 原生；或E4→group G64/top-mass router KL两阶段 | 曾复用于后续报告；不可与同一原始回答再次平均；与10月模块消融同评测口径，单列原始轮，未混算均值 |
 | LiveCodeBench v6 | matrix | 52.5714 % | 175 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | LiveCodeBench v6 | matrix_norm | 54.8571 % | 175 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.00030000000000000003, 'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
@@ -233,7 +235,7 @@
 | MMLU-Pro | diag | 75.5652 % | 12032 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'diag': 0.015} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | MMLU-Pro | direct_hif4 | 74.1273 % | 12032 | 单次结果 | 无重构训练；direct_hif4 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | MMLU-Pro | existing_two_stage | 75.3989 % | 12032 | 单次结果 | E4 DIAG重构后追加group_top_mass；非原生单阶段初始化 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
-| MMLU-Pro | fixed_r64 | 74.4515 % | 12032 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
+| MMLU-Pro | RegH | 74.4515 % | 12032 | 单次结果 | 无重构训练；fixed_r64 | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | MMLU-Pro | group_top_mass（2026-09-30独立验收轮） | 75.4571 % | 12032 | 单次结果 | 原生；或E4→group G64/top-mass router KL两阶段 | 曾复用于后续报告；不可与同一原始回答再次平均；与10月模块消融同评测口径，单列原始轮，未混算均值 |
 | MMLU-Pro | matrix | 75.3408 % | 12032 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | MMLU-Pro | matrix_norm | 75.3324 % | 12032 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.00030000000000000003, 'matrices': 0.00030000000000000003} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
@@ -246,7 +248,7 @@
 | MMLU-Pro | rotation_norm | 74.5844 % | 12032 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.0001, 'rotations': 0.001} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 | MMLU-Pro | rotation_norm_kl | 74.9501 % | 12032 | 单次结果 | 旧S1K128/32；48层×20epoch；batch4；AdamW wd0/cosine；seed42；{'norms': 0.0001, 'rotations': 0.001} | 参数族和KL定义见表下注；native为本消融批次独立评测 |
 
-模块定义：norm=两处norm；diag=可融合成对DIAG；rotation=权重/激活两侧绑定的Cayley正交G64；matrix=仅权重侧自由G64、在线R64固定；current=matrix+norm+router块矩阵。后缀KL加λ=1、T=1、teacher top8+tail router KL；非KL组router辅助权重0。LR筛选第0层、3epoch、倍率0.3/1/3，所有正式训练重新初始化。**旧rotation不能代替T01计划中“固定在线R64、只约束权重侧正交”的消融。**
+模块定义：norm=两处norm；diag=可融合成对DIAG；rotation=权重/激活两侧绑定的Cayley正交G64；matrix=仅权重侧自由G64、在线RegH固定；current=matrix+norm+router块矩阵。后缀KL加λ=1、T=1、teacher top8+tail router KL；非KL组router辅助权重0。LR筛选第0层、3epoch、倍率0.3/1/3，所有正式训练重新初始化。**旧rotation不能代替T01计划中“固定在线RegH、只约束权重侧正交”的消融。**
 
 ## T06　短程效率：random50_e5 的全量测试
 
@@ -283,17 +285,17 @@
 
 | 测试数据／指标域 | 优化方案 | 结果 | 题数／统计单位数 | 几次均值 | 方法超参／变化项 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARC-C | E4 | 49.5734 % | 1172 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| ARC-C | E4 | 49.5734 % | 1172 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | group_top_mass | 51.6212 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | group_top_partial | 50.6826 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | linear_top_mass | 50.0853 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | linear_top_partial | 49.9147 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
-| ARC-E | E4 | 77.9461 % | 2376 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| ARC-E | E4 | 77.9461 % | 2376 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | group_top_mass | 78.4512 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | group_top_partial | 78.8300 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | linear_top_mass | 76.9360 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | linear_top_partial | 76.6835 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
-| MMLU-Pro | E4 | 71.6667 % | 300 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| MMLU-Pro | E4 | 71.6667 % | 300 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | group_top_mass | 70.0000 % | 300 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | group_top_partial | 70.3333 % | 300 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | linear_top_mass | 71.6667 % | 300 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；linear或group共享；top_partial或top_mass | MMLU-Pro300；LCB指标名:16不代表16次生成 |
@@ -311,22 +313,22 @@
 
 | 测试数据／指标域 | 优化方案 | 结果 | 题数／统计单位数 | 几次均值 | 方法超参／变化项 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ARC-C | E4 | 49.5734 % | 1172 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| ARC-C | E4 | 49.5734 % | 1172 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | attention | 50.4266 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | both | 51.1092 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | group_top_mass | 51.6212 % | 1172 | 单次结果 | 复用E4→G64 matrix/norm/router top-mass基线；无LoRA；其训练条件见T07 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-C | moe | 51.0239 % | 1172 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
-| ARC-E | E4 | 77.9461 % | 2376 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| ARC-E | E4 | 77.9461 % | 2376 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | attention | 78.1145 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | both | 78.2828 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | group_top_mass | 78.4512 % | 2376 | 单次结果 | 复用E4→G64 matrix/norm/router top-mass基线；无LoRA；其训练条件见T07 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | ARC-E | moe | 78.3670 % | 2376 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
-| LiveCodeBench v6 | E4 | 52.0000 % | 175 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| LiveCodeBench v6 | E4 | 52.0000 % | 175 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | LiveCodeBench v6 | attention | 52.5714 % | 175 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | LiveCodeBench v6 | both | 54.2857 % | 175 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | LiveCodeBench v6 | group_top_mass | 54.8571 % | 175 | 单次结果 | 复用E4→G64 matrix/norm/router top-mass基线；无LoRA；其训练条件见T07 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | LiveCodeBench v6 | moe | 53.7143 % | 175 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
-| MMLU-Pro | E4 | 71.3333 % | 300 | 单次结果 | 复用E4 DIAG+R64 adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
+| MMLU-Pro | E4 | 71.3333 % | 300 | 单次结果 | 复用E4 DIAG+RegH adopted checkpoint；没有本表追加的矩阵/LoRA训练 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | attention | 72.3333 % | 300 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | both | 71.0000 % | 300 | 单次结果 | 旧S1K128/32；48×20epoch；AdamW lr1e-4/wd0/cosine；G64；routerλ1/top8/T1；LoRA rank4/alpha8；主分支同时更新 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
 | MMLU-Pro | group_top_mass | 74.3333 % | 300 | 单次结果 | 复用E4→G64 matrix/norm/router top-mass基线；无LoRA；其训练条件见T07 | MMLU-Pro300；LCB指标名:16不代表16次生成 |
@@ -347,7 +349,7 @@
 | GPQA Diamond | Dual-scale G256 | 60.4040 % | 198 | 每题10次均值；1轮 | dualscale_g256 | 最终提交复核；严格JSON旧分另列T23 |
 | GPQA Diamond | Dual-scale G512 | 60.4545 % | 198 | 每题10次均值；1轮 | dualscale_g512 | 最终提交复核；严格JSON旧分另列T23 |
 | GPQA Diamond | R16 构造 R32 + MXFP4 | 60.1515 % | 198 | 每题10次均值；1轮 | r16x2 | 最终提交复核；严格JSON旧分另列T23 |
-| GPQA Diamond | R64 + MXFP4 | 59.1414 % | 198 | 每题10次均值；1轮 | r64 | 最终提交复核；严格JSON旧分另列T23 |
+| GPQA Diamond | RegH + MXFP4 | 59.1414 % | 198 | 每题10次均值；1轮 | r64 | 最终提交复核；严格JSON旧分另列T23 |
 | GPQA Diamond | UOS c7.25 | 59.6465 % | 198 | 每题10次均值；1轮 | direct_uos_c7p25 | 最终提交复核；严格JSON旧分另列T23 |
 | GPQA Diamond | 原生 NVFP4 | 62.8788 % | 198 | 每题10次均值；1轮 | native | 最终提交复核；严格JSON旧分另列T23 |
 | GPQA Diamond | 标准 H32 + MXFP4 | 59.5455 % | 198 | 每题10次均值；1轮 | fht32 | 最终提交复核；严格JSON旧分另列T23 |
@@ -369,7 +371,7 @@
 | GPQA Diamond | 标准 Walsh–Hadamard H32＋MXFP4 | 57.7273 % | 198 | 每题10次均值；1轮 | TP4/KV32.0GiB；fht32 | 最终提交；未结束thinking/无唯一最终答案计零；分母保留1980 |
 | GPQA Diamond | 直接 MXFP4 | 58.1313 % | 198 | 每题10次均值；1轮 | TP4/KV32.0GiB；direct | 最终提交；未结束thinking/无唯一最终答案计零；分母保留1980 |
 | GPQA Diamond | 能量均衡 R16 扩展 R32＋MXFP4 | 58.8889 % | 198 | 每题10次均值；1轮 | TP4/KV32.0GiB；r16x2 | 最终提交；未结束thinking/无唯一最终答案计零；分母保留1980 |
-| GPQA Diamond | 能量均衡 R64＋MXFP4 | 60.3030 % | 198 | 每题10次均值；1轮 | TP4/KV32.0GiB；r64 | 最终提交；未结束thinking/无唯一最终答案计零；分母保留1980 |
+| GPQA Diamond | 能量均衡 RegH＋MXFP4 | 60.3030 % | 198 | 每题10次均值；1轮 | TP4/KV32.0GiB；r64 | 最终提交；未结束thinking/无唯一最终答案计零；分母保留1980 |
 
 ## T11　AISBench prompt GPQA：TP2 / KV 56GiB
 
@@ -529,17 +531,17 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | LiveCodeBench v6 | E0 native | 54.2857 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
 | LiveCodeBench v6 | E1 direct | 50.8571 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
-| LiveCodeBench v6 | E2 R64 | 53.1429 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
+| LiveCodeBench v6 | E2 RegH | 53.1429 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
 | LiveCodeBench v6 | E3 DIAG adopted | 52.0000 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
-| LiveCodeBench v6 | E4 DIAG+R64 adopted | 50.2857 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
+| LiveCodeBench v6 | E4 DIAG+RegH adopted | 50.2857 % | 175 | 单次结果 |  | exact same input_ids；1轮完整175题 |
 | MMLU-Pro | E0 | 70.6667 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 | MMLU-Pro | E1 | 70.6667 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 | MMLU-Pro | E2 | 69.3333 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 | MMLU-Pro | E3 | 70.3333 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 | MMLU-Pro | E4 | 72.6667 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 | MMLU-Pro | E5 online DIAG | 71.3333 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
-| MMLU-Pro | E6 DIAG→R64 | 71.3333 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
-| MMLU-Pro | E7 R64→DIAG | 69.0000 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
+| MMLU-Pro | E6 DIAG→RegH | 71.3333 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
+| MMLU-Pro | E7 RegH→DIAG | 69.0000 % | 300 | 单次结果 |  | 由报告300题分数还原正确数；早期固定300题协议 |
 
 ## T19　Qwen3.5-4B 阈值实验：历史报告中的端到端结果
 
@@ -625,7 +627,7 @@
 | AIME25 | diag（原正式轮） | 59.3333 % | 30 | 每题5次均值；1轮 |  | 旧自动评分；已知提取问题 |
 | AIME25 | direct_hif4（原正式轮） | 58.6667 % | 30 | 每题5次均值；1轮 |  | 旧自动评分；已知提取问题 |
 | AIME25 | existing_two_stage（原正式轮） | 62.0000 % | 30 | 每题5次均值；1轮 |  | 旧自动评分；已知提取问题 |
-| AIME25 | fixed_r64（原正式轮） | 66.0000 % | 30 | 每题5次均值；1轮 |  | 旧自动评分；已知提取问题 |
+| AIME25 | RegH（原正式轮） | 66.0000 % | 30 | 每题5次均值；1轮 |  | 旧自动评分；已知提取问题 |
 | AIME25 | group_top_mass（追加3轮均值） | 62.4444 % | 30 | 3轮均值；每题5次 |  | 只平均这3个追加轮；不含原正式轮 |
 | AIME25 | group_top_mass（追加轮1） | 62.0000 % | 30 | 每题5次均值；1轮 |  | 各追加轮单列，不挑最好轮；固定seed1234 |
 | AIME25 | group_top_mass（追加轮2） | 62.0000 % | 30 | 每题5次均值；1轮 |  | 各追加轮单列，不挑最好轮；固定seed1234 |
@@ -661,7 +663,7 @@
 | 测试数据／指标域 | 优化方案 | 结果 | 题数／统计单位数 | 几次均值 | 方法超参／变化项 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | AIME25 | existing_two_stage | 61.3333 % | 30 | 每题5次均值；1轮 |  | 原正式轮复核；与T21同回答，不重复计样本 |
-| AIME25 | fixed_r64 | 70.0000 % | 30 | 每题5次均值；1轮 |  | 原正式轮复核；与T21同回答，不重复计样本 |
+| AIME25 | RegH | 70.0000 % | 30 | 每题5次均值；1轮 |  | 原正式轮复核；与T21同回答，不重复计样本 |
 | AIME25 | matrix_norm | 66.0000 % | 30 | 每题5次均值；1轮 |  | 原正式轮复核；与T21同回答，不重复计样本 |
 | AIME25 | native_nvfp4 | 70.6667 % | 30 | 每题5次均值；1轮 |  | 原正式轮复核；与T21同回答，不重复计样本 |
 
@@ -680,7 +682,7 @@
 | GPQA Diamond | Dual-scale G256 | 13.0808 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
 | GPQA Diamond | Dual-scale G512 | 15.8081 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
 | GPQA Diamond | R16 构造 R32 + MXFP4 | 22.1212 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
-| GPQA Diamond | R64 + MXFP4 | 26.9697 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
+| GPQA Diamond | RegH + MXFP4 | 26.9697 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
 | GPQA Diamond | UOS c7.25 | 16.8687 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
 | GPQA Diamond | 原生 NVFP4 | 15.5556 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
 | GPQA Diamond | 标准 H32 + MXFP4 | 7.5758 % | 198 | 每题10次均值；1轮 |  | 同T09原始回答；不是新重复 |
@@ -1026,7 +1028,7 @@
 | WikiText激活 | standard | 0.007991 NMSE | 见报告 | 重复次数未核实；非五次均值 |  | oracle不可部署；不是最终任务准确率 |
 | WikiText激活 | standard | 765.8 weighted_MSE | 见报告 | 重复次数未核实；非五次均值 |  | 完整 |
 
-## T33　8B QAT 早期穿刺：DIAG / H4 / R64
+## T33　8B QAT 早期穿刺：DIAG / H4 / RegH
 
 **使用范围：** 历史局部实测；不能与30B终端任务表合并或称为35次重复。
 
@@ -1040,12 +1042,12 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 35 Linear相对误差恢复 | DIAG | 4.5300 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善32/35；非能量加权GlobalRecovery；原始逐项见来源 |
 | 35 Linear相对误差恢复 | DIAG→H4 | 4.9600 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善33/35；非能量加权GlobalRecovery；原始逐项见来源 |
-| 35 Linear相对误差恢复 | DIAG→R64 | 8.6700 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善33/35；非能量加权GlobalRecovery；原始逐项见来源 |
+| 35 Linear相对误差恢复 | DIAG→RegH | 8.6700 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善33/35；非能量加权GlobalRecovery；原始逐项见来源 |
 | 35 Linear相对误差恢复 | H4 | 1.5200 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善28/35；非能量加权GlobalRecovery；原始逐项见来源 |
 | 35 Linear相对误差恢复 | H4_G4共享DIAG | 4.1900 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善33/35；非能量加权GlobalRecovery；原始逐项见来源 |
 | 35 Linear相对误差恢复 | H4→DIAG | 5.0800 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善34/35；非能量加权GlobalRecovery；原始逐项见来源 |
-| 35 Linear相对误差恢复 | R64 | 1.4900 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善11/35；非能量加权GlobalRecovery；原始逐项见来源 |
-| 35 Linear相对误差恢复 | R64→DIAG | 2.3100 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善15/35；非能量加权GlobalRecovery；原始逐项见来源 |
+| 35 Linear相对误差恢复 | RegH | 1.4900 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善11/35；非能量加权GlobalRecovery；原始逐项见来源 |
+| 35 Linear相对误差恢复 | RegH→DIAG | 2.3100 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善15/35；非能量加权GlobalRecovery；原始逐项见来源 |
 | 35 Linear相对误差恢复 | base | 0.0000 % | 35 | 1次实验；35层/投影均值（非重复） |  | 35投影均值；改善0/35；非能量加权GlobalRecovery；原始逐项见来源 |
 
 ## T34　论文新基线实现：CPU 真实投影短测
@@ -1232,7 +1234,7 @@
 | MoE tokens=8192 | dualscale_g512/direct_with_output_sum/rank2 | 60.099072 ms | 8192 | 20次计时中位数；不是5次精度均值 | rank2 | p10=60.042240142822266；p90=60.221439361572266；非端到端 |
 | MoE tokens=8192 | dualscale_g512/direct_with_output_sum/rank3 | 60.12928 ms | 8192 | 20次计时中位数；不是5次精度均值 | rank3 | p10=60.05759811401367；p90=60.31564712524414；非端到端 |
 
-## T37　MXFP4 单卡局部算子：R64 / H32 / R16x2 / UOS
+## T37　MXFP4 单卡局部算子：RegH / H32 / R16x2 / UOS
 
 **使用范围：** 局部性能诊断；不从单rank或不同核实现计时推算全模型生成加速。
 
@@ -1250,24 +1252,24 @@
 | MoE tokens=1 | fht32/native_moe | 1.00864 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=1 | r16x2/candidate_moe | 0.31795201 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=1 | r16x2/native_moe | 1.048064 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=1 | r64/candidate_moe | 0.31385601 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=1 | r64/native_moe | 0.99737602 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=1 | RegH / candidate_moe | 0.31385601 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=1 | RegH / native_moe | 0.99737602 ms | 1 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | direct_uos_c7p25/candidate_moe | 1.277952 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | direct_uos_c7p25/direct_moe | 1.278976 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | fht32/candidate_moe | 1.2748801 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | fht32/native_moe | 1.912832 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | r16x2/candidate_moe | 1.283072 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=256 | r16x2/native_moe | 1.943552 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=256 | r64/candidate_moe | 1.270272 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=256 | r64/native_moe | 1.903616 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=256 | RegH / candidate_moe | 1.270272 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=256 | RegH / native_moe | 1.903616 ms | 256 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | direct_uos_c7p25/candidate_moe | 52.170752 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | direct_uos_c7p25/direct_moe | 52.150272 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | fht32/candidate_moe | 52.090368 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | fht32/native_moe | 56.738815 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | r16x2/candidate_moe | 52.18816 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 | MoE tokens=8192 | r16x2/native_moe | 56.841728 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=8192 | r64/candidate_moe | 51.726336 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
-| MoE tokens=8192 | r64/native_moe | 56.754688 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=8192 | RegH / candidate_moe | 51.726336 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
+| MoE tokens=8192 | RegH / native_moe | 56.754688 ms | 8192 | 20次计时中位数；不是精度均值 | warmup=5；repeats=20 | 固定本轮输入；无TP输出SUM |
 
 ## T38　Ban 自生成校准早期6专家预算：只完成两轮
 
@@ -1359,7 +1361,7 @@
 | --- | --- | --- | --- |
 | GPTQ 五任务×五轮 | running | 快照已完成11/20个子阶段；控制PID=1221133；GPU=0,1；当前命令和日志见status。ARC-E/C合并为一个阶段。 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/s1k_all_experts_20261118T032650Z/jobs/evaluate_r64_gptq/status.json) |
 | matrix_norm A20/B20 各五任务×五轮 | running | 快照已完成24/32个子阶段；控制PID=549491；GPU=4,5；当前命令和日志见status。ARC-E/C合并为一个阶段。 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/matrix_norm_repeats_20261118T034732Z/jobs/formal/status.json) |
-| 固定在线R64＋权重侧正交A20 | 训练/导出已完成，正式评测缺失 | 48层训练；49分片；不能拿旧绑定rotation消融代替本实验 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/gptq_expanded_20261117T062000Z/models/orthogonal_a20/export.json) |
+| 固定在线RegH＋权重侧正交A20 | 训练/导出已完成，正式评测缺失 | 48层训练；49分片；不能拿旧绑定rotation消融代替本实验 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/gptq_expanded_20261117T062000Z/models/orthogonal_a20/export.json) |
 | full_e5 / coverage50_e5 | 训练/导出/开发集完成；缺正式下游 | T25仅开发集，不能作为LCB/MMLU成绩；random50_e5已在T06 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/matrix_norm_efficiency/run_20261029T023839Z/REPORT.md) |
 | 完整KL / 硬CE AIME25 | awaiting_aime_review | 分别6条和5条待最终提交复核；其余五项非AIME完整成绩见T03；不填未审最终分 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/reasoning_trace_full_kl_ce/run_20261021T030031Z/parallel_20261021T080148Z/manifest.json) |
 | 早期GPTQ自然路由校准 | 失败，已被S1K全专家方案替代 | 原始/扩增S1K自然路由不能满足所有专家输入覆盖；失败层之前的转换不能冒充最终模型 | [原始证据](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/gptq_expanded_20261117T062000Z/jobs/convert_r64_gptq/status.json) |

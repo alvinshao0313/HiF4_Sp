@@ -1,4 +1,4 @@
-# Qwen3-30B-A3B 原生 NVFP4 → HiF4 MoE E2E DIAG/R64 消融实验计划（不使用 Teacher-CoT）
+# Qwen3-30B-A3B 原生 NVFP4 → HiF4 MoE E2E DIAG/RegH 消融实验计划（不使用 Teacher-CoT）
 
 > 本计划用于指导 Cursor 在当前仓库上做**增量适配**。目标模型从旧 `ISTA-DASLab/Qwen3-8B-FPQuant-QAT-NVFP4` dense + online-H16 checkpoint，切换为 `nvidia/Qwen3-30B-A3B-NVFP4` ModelOpt NVFP4 MoE checkpoint。旧 8B 计划与旧 8B 实现保留作为历史路径，不覆盖、不删除。
 
@@ -7,7 +7,7 @@
 在 `nvidia/Qwen3-30B-A3B-NVFP4` 上建立一套可复现的 NVFP4→HiF4 逐层 reconstruction 与端到端消融流程，回答：
 
 1. Native NVFP4 → Direct HiF4 的 E2E 损失有多大；
-2. 固定 R64、fusable DIAG、online expert-specific DIAG 各自带来多少恢复；
+2. 固定 RegH、fusable DIAG、online expert-specific DIAG 各自带来多少恢复；
 3. fusable 的 `D_QKV / D_VO / D_GU / D_UD` 谁贡献最大；
 4. progressive student input、loss、rollback、clamp、calibration source 是否影响最终 E2E；
 5. 在 MoE 结构下，fusable 低自由度结构是否仍能接近 online 高自由度上界。
@@ -188,7 +188,7 @@ checkpoint **不存在旧 8B 的 `forward_hadamard_matrix`**，所以新实现�
    - `D_VO`：每层共享；
    - `D_GU`：每层共享；
    - `D_UD[e]`：**128 experts 各自独立**。
-2. `D_GU` 最终融合进 `post_attention_layernorm` 时，同时对 **BF16 router** 做严格逆补偿；router 不做 HiF4 量化，也不做 R64。
+2. `D_GU` 最终融合进 `post_attention_layernorm` 时，同时对 **BF16 router** 做严格逆补偿；router 不做 HiF4 量化，也不做 RegH。
 3. **Online DIAG 保留，并且 expert-specific**：每个 expert 的 gate/up/down 各有独立 DIAG。
 4. Online 只保留 **`layer_joint`**；本模型取消 `linear_independent` 消融。
 5. Fusable E2E 使用 fused-MoE HiF4 numerical runtime；online 为自由度上界，允许 correctness-first runtime 拆开 q/k/v 和 gate/up，不要求保持 fused QKV/W13。
@@ -264,7 +264,7 @@ X' = X D R, \qquad W' = W D^{-1} R.
 X' = X R D, \qquad W' = W R D^{-1}.
 \]
 
-无 R64 时 `R=I`。
+无 RegH 时 `R=I`。
 
 每层 online 参数：
 
@@ -333,7 +333,7 @@ o:
 router:
   input = X * D_GU
   W_router' = W_router * D_GU^{-1}  # column compensation
-  不做 HiF4，不做 R64
+  不做 HiF4，不做 RegH
 
 expert e gate:
   D_in  = D_GU
@@ -364,16 +364,16 @@ SwiGLU 等价性：
 
 映射到 O 输入时按 GQA 复制到 32 个 Q heads。每个 KV head 对应 8 个 Q heads；同一 KV-head 的 128 维 scale block复制 8 次。禁止给每个 Q head 学新的自由参数。
 
-## 4.5 R64 位置
+## 4.5 RegH 位置
 
-R64 仍固定为当前 `diag_gradient/r64_transform.py` 的 `R4⊗R4⊗R4` 64×64 正交矩阵，不学习。
+RegH 仍固定为当前 `diag_gradient/r64_transform.py` 的 `R4⊗R4⊗R4` 64×64 正交矩阵，不学习。
 
 ```text
 q/k/v K=2048       -> 32 个连续 G64
 gate/up K=2048     -> 32 个连续 G64
 down K=768         -> 12 个连续 G64
 o K=4096           -> 32 heads × 2 个 G64/head
-router              -> 不做 R64
+router              -> 不做 RegH
 ```
 
 O 的 G64 禁止跨 attention head。
@@ -574,7 +574,7 @@ D. 三类 reference test 实际 PASS，并把测试命令与 tolerance 记录进
 
 ---
 
-## Task 4：实现 MoE 无-H16 DIAG/R64 数学唯一入口
+## Task 4：实现 MoE 无-H16 DIAG/RegH 数学唯一入口
 
 **Files**
 
@@ -594,11 +594,11 @@ transform_router_weight
 测试必须使用无量化 FP32 等价性：
 
 - q/k/v；
-- o，并断言 R64 不跨 head；
+- o，并断言 RegH 不跨 head；
 - expert gate/up/down；
 - `D_UD[e]` SwiGLU 等价；
 - router：`(x*D_GU) @ (W_router*D_GU^-1)^T == x@W_router^T`；
-- R64 orthogonality。
+- RegH orthogonality。
 
 容差使用 FP32合理容差；不要因为 BF16 评测而放松数学单测。
 
@@ -774,7 +774,7 @@ up_e:   D_UD[e] W D_GU^-1 [R]
 down_e: W D_UD[e]^-1 [R]
 ```
 
-`[R]` 表示 `use_r64=true` 时右乘 R64。
+`[R]` 表示 `use_r64=true` 时右乘 RegH。
 
 必须有两级 router gate：
 
@@ -903,7 +903,7 @@ Online 的 expert-specific z 允许使 artifact 达到百 MB 量级，但仍远�
 hif4_runtime_spec.pt
 ```
 
-内容：model type、variant、use_r64、rot_order、online activation DIAG、R64 placement、layer count；fusable 不保存已经 fold 的 D 作为 runtime乘法。
+内容：model type、variant、use_r64、rot_order、online activation DIAG、RegH placement、layer count；fusable 不保存已经 fold 的 D 作为 runtime乘法。
 
 ---
 
@@ -933,8 +933,8 @@ Dense semantics：
 Direct:
   x -> HiF4 QDQ -> pre-QDQ weight GEMM
 
-R64-only/fusable+R64:
-  x -> R64 -> HiF4 QDQ -> transformed weight GEMM
+RegH-only/fusable+RegH:
+  x -> RegH -> HiF4 QDQ -> transformed weight GEMM
 
 Online:
   q/k/v/o 分别按自己的 D 与 rot_order处理，再 QDQ
@@ -942,13 +942,13 @@ Online:
 
 由于 online q/k/v DIAG 独立，不能继续把一次 transformed activation直接送进 fused QKV。Online correctness runtime必须在当前 `QKVParallelLinear` 的本地 weight shard 中按 vLLM 已有 q/k/v shard offset 拆出三段，分别计算后 concatenate；禁止另存一份完整 q/k/v weight。
 
-TP=2 时必须显式处理 sidecar 的本地视图：q/k/v 的 input DIAG 长度 2048，在各 TP rank 上完整复用；`o_proj` 是 row-parallel，`z_o[4096]` 必须按该 rank 的 attention-head/K shard切成 2048，本地 R64 仍按 128-d head 内两组 G64执行。禁止直接拿全局 `z_o` 乘本地 activation。
+TP=2 时必须显式处理 sidecar 的本地视图：q/k/v 的 input DIAG 长度 2048，在各 TP rank 上完整复用；`o_proj` 是 row-parallel，`z_o[4096]` 必须按该 rank 的 attention-head/K shard切成 2048，本地 RegH 仍按 128-d head 内两组 G64执行。禁止直接拿全局 `z_o` 乘本地 activation。
 
 这是确认的高自由度 correctness reference，不以速度为目标。必须比较 project PyTorch runtime 与 vLLM runtime 的 q/k/v/o 输出，并增加 TP1 reference 与 TP2 分片重组的一致性测试。
 
 ---
 
-## Task 11：实现 fused fusable/direct/R64 MoE HiF4 runtime 与 online reference MoE runtime
+## Task 11：实现 fused fusable/direct/RegH MoE HiF4 runtime 与 online reference MoE runtime
 
 **Files**
 
@@ -959,7 +959,7 @@ TP=2 时必须显式处理 sidecar 的本地视图：q/k/v 的 input DIAG 长度
 
 仅当 `hif4_runtime_spec_path` 存在时选择新路径；不得改现有 NVFP4 emulation Oracle/数学。
 
-### Direct / R64 / fusable
+### Direct / RegH / fusable
 
 保持 W13 fused：
 
@@ -967,11 +967,11 @@ TP=2 时必须显式处理 sidecar 的本地视图：q/k/v 的 input DIAG 长度
 router BF16
  -> top8
  -> routed hidden
- -> [optional R64]
+ -> [optional RegH]
  -> HiF4 QDQ once
  -> fused W13
  -> SiLU-and-mul
- -> [optional R64]
+ -> [optional RegH]
  -> HiF4 QDQ once
  -> W2
  -> routing weight combine
@@ -998,7 +998,7 @@ scatter + routed weight reduce
 
 Online 不要求 fused W13，也不要求高吞吐。
 
-TP=2 时 expert intermediate 768 会按 TP 分成每 rank 384。`D_gate[e] / D_up[e]` 是 hidden-input 2048 维，两个 rank 均使用完整向量；`D_down[e,768]` 必须按 vLLM row-parallel K shard切成本 rank的384维。384=6×64，因此 down 的 R64 可以在本 rank 完整按 G64执行，不跨 rank。禁止把768维 D直接作用到384维本地 activation，也禁止为了方便 all-gather intermediate 再做 online D/R64。
+TP=2 时 expert intermediate 768 会按 TP 分成每 rank 384。`D_gate[e] / D_up[e]` 是 hidden-input 2048 维，两个 rank 均使用完整向量；`D_down[e,768]` 必须按 vLLM row-parallel K shard切成本 rank的384维。384=6×64，因此 down 的 RegH 可以在本 rank 完整按 G64执行，不跨 rank。禁止把768维 D直接作用到384维本地 activation，也禁止为了方便 all-gather intermediate 再做 online D/RegH。
 
 Materializer 必须在**全局逻辑 weight**上先执行 transform + HiF4 weight QDQ，再交给 vLLM 正常 TP shard。增加门禁：对 q/k/v/o/gate/up/down，`full weight HiF4-QDQ -> TP2 slice` 与 `对应本地完整G64 shard的 reference` 数值一致；若某维度未来不能整除64则直接 fail，不引入跨 rank量化通信。
 
@@ -1094,8 +1094,8 @@ conda run -n hif4 pytest \
 A. ModelOpt layer0 lazy load/release
 B. Native semantic vs vLLM attention puncture
 C. Native semantic vs vLLM MoE puncture
-D. fusable no-R64, layer0, 2 train / 1 val / 1 epoch
-E. fusable+R64 同规模 smoke
+D. fusable no-RegH, layer0, 2 train / 1 val / 1 epoch
+E. fusable+RegH 同规模 smoke
 F. online expert-specific, layer0, 2/1/1 smoke
 G. router compensation top-k identity gate
 H. materialize E1/E2/E4/E6 各一个最小 checkpoint smoke
@@ -1132,12 +1132,12 @@ batch=4
 |---|---|---:|
 | E0 | Native NVFP4 | No |
 | E1 | Direct HiF4 | No |
-| E2 | Direct HiF4 + R64 | No |
+| E2 | Direct HiF4 + RegH | No |
 | E3 | Fusable DIAG | Yes |
-| E4 | Fusable DIAG → R64 | Yes |
+| E4 | Fusable DIAG → RegH | Yes |
 | E5 | Online DIAG | Yes |
-| E6 | Online DIAG → R64 | Yes |
-| E7 | Online R64 → DIAG | Yes |
+| E6 | Online DIAG → RegH | Yes |
+| E7 | Online RegH → DIAG | Yes |
 
 E3-E7 五个训练 run 可一 GPU 一 run按现有 GPU pool wave 并行。
 
@@ -1154,14 +1154,14 @@ eval_seed=42
 分析固定：
 
 ```text
-E1 -> E2 : R64 only
+E1 -> E2 : RegH only
 E1 -> E3 : fusable DIAG
 E1 -> E5 : online DIAG upper bound
-E3 -> E4 : fusable 后 R64
-E5 -> E6 : online DIAG 后 R64
+E3 -> E4 : fusable 后 RegH
+E5 -> E6 : online DIAG 后 RegH
 E6 vs E7 : online order
 E3 vs E5 : fusable freedom cost
-E4 vs E6 : fusable freedom cost with R64
+E4 vs E6 : fusable freedom cost with RegH
 ```
 
 输出：best_fusable / best_online / best_overall。
@@ -1389,7 +1389,7 @@ Task 2  layer-scoped ModelOpt loader
   ↓
 Task 3  Native semantic == vLLM E0 puncture
   ↓
-Task 4  no-H16 DIAG/R64 math
+Task 4  no-H16 DIAG/RegH math
   ↓
 Task 5  fusable/online MoE student runtime
   ↓
@@ -1403,7 +1403,7 @@ Task 9  streaming eval materialization
   ↓
 Task 10 dense HiF4 vLLM sidecar runtime
   ↓
-Task 11 fused fusable/direct/R64 MoE + online reference MoE
+Task 11 fused fusable/direct/RegH MoE + online reference MoE
   ↓
 Task 12 ARC/MMLU/AIME unified eval
   ↓
@@ -1434,11 +1434,11 @@ Cursor 禁止跳过 Task 3、Task 6、Task 11 的数值一致性 gate 后直接�
 4. layer-scoped loader 不把完整 30B BF16 expert master 常驻 GPU。
 5. Native semantic teacher 的 QKV scale collapse、W13/W2 scale collapse与当前 vLLM emulation一致，并通过真实 layer puncture。
 6. Fusable 参数严格为 shared `D_QKV/D_VO/D_GU` + per-expert `D_UD`。
-7. `D_GU` fold 后 BF16 router top-k 在 fold gate calibration 上 100%一致；router 不做 HiF4/R64。
+7. `D_GU` fold 后 BF16 router top-k 在 fold gate calibration 上 100%一致；router 不做 HiF4/RegH。
 8. Online attention及128 experts均为独立 DIAG，并只支持 `layer_joint`。
 9. Online E2E correctness runtime允许拆 q/k/v 与 gate/up，结果与 project semantic runtime一致。
-10. Fusable/direct/R64 E2E MoE runtime保持 fused W13，并且 activation HiF4 QDQ次数/位置正确，无 double-QDQ。
-11. R64 在 O projection 中不跨 128-d attention head；down 768 正好分12个G64。
+10. Fusable/direct/RegH E2E MoE runtime保持 fused W13，并且 activation HiF4 QDQ次数/位置正确，无 double-QDQ。
+11. RegH 在 O projection 中不跨 128-d attention head；down 768 正好分12个G64。
 12. Train/val 每层 Native teacher target只预计算一次；同 step同 expert/proj transformed weight只QDQ一次。
 13. 每层输出 expert routing coverage；未路由 expert保持identity，不补伪样本。
 14. Artifact为 compact schema v2，不为25个training run各保存完整30B BF16模型。

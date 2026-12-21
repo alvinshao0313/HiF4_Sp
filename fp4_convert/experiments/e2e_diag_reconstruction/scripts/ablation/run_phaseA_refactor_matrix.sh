@@ -11,7 +11,7 @@ STAMP="${STAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 BASE="${RESULTS_ROOT}/phaseA_refactor_${STAMP}"
 CALIB="$(shared_calib_dir_for s1k_original)"
 # E2 is intentionally deferred. Set RUN_E2_WITH_ABI3=1 only when formally
-# rerunning it with the optimized R64->HiF4 runtime ABI.
+# rerunning it with the optimized RegH->HiF4 runtime ABI.
 RUN_E2_WITH_ABI3="${RUN_E2_WITH_ABI3:-0}"
 mkdir -p "${BASE}" "${CALIB}"
 

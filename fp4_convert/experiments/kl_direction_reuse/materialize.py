@@ -1,4 +1,4 @@
-"""Shared immutable R64 baseline and a single replaced layer; no E4 loader."""
+"""Shared immutable RegH baseline and a single replaced layer; no E4 loader."""
 import os
 from pathlib import Path
 import shutil
@@ -47,7 +47,7 @@ def check_baseline(root, *, verify_files=True):
         raise RuntimeError("frozen baseline changed")
     runtime = load(out / "hif4_runtime_spec.pt")
     if not runtime["use_r64"] or runtime["runtime_abi_version"] != 3:
-        raise RuntimeError("baseline must use R64 and HiF4 ABI 3")
+        raise RuntimeError("baseline must use RegH and HiF4 ABI 3")
     return manifest
 
 

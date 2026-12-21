@@ -18,9 +18,9 @@
 |---|---|---|
 | E0 | native NVFP4 | Phase-A E0 vLLM NVFP4 emulation |
 | E1 | Direct HiF4 | Phase-A ABI-3 HiF4 |
-| E2 | R64-only | Phase-A ABI-3 HiF4 + R64 |
+| E2 | RegH-only | Phase-A ABI-3 HiF4 + RegH |
 | E3 | adopted DIAG | Phase-A adopted DIAG + ABI-3 HiF4 |
-| E4 | DIAG + R64 | Phase-A adopted DIAG + R64 + ABI-3 |
+| E4 | DIAG + RegH | Phase-A adopted DIAG + RegH + ABI-3 |
 
 固定：`TP=2`，`KV=BF16`，`enforce_eager=true`，`max_num_seqs=1`，禁 prefix cache / speculative decoding。  
 E1–E4 必须 `runtime_abi_version == 3`。不修改 `3rdparty/vllm/**` 与 production HiF4 kernel。

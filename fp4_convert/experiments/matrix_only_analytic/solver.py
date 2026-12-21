@@ -254,7 +254,7 @@ def fit_projection(weight, training, validation, method, *, callback=None):
               "statistics_seconds": statistics_seconds,
               "eigendecomposition_seconds": decomposition_seconds if skip is None and method == "analytic" else 0.,
               "statistics_dtype": "float64" if method == "analytic" else None,
-              "selection": "minimum BF16 projection validation MSE including initial R64",
+              "selection": "minimum BF16 projection validation MSE including initial RegH",
               "objective_scope": "unweighted local Linear MSE; not full block loss",
               "budget": {"steps": 20, "lr": 3e-4, "weight_decay": 0., "scheduler": "constant"} if method == "adam"
                         else {"sweeps": 2, "relative_damping": .01, "steps": [1., .5, .25, .125, .0625]}}

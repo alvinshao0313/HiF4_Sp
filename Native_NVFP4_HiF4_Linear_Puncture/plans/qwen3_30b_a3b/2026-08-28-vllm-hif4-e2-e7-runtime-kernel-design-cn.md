@@ -18,12 +18,12 @@
 - 当前阶段权重仍以“HiF4 格点上的 BF16 值”保存和执行 grouped BF16 GEMM；真正 packed HiF4 weight kernel 不作为 E2–E7 精度实验的前置依赖。
 - CUDA runtime 必须走 Triton，不允许重新退回 Python expert loop / per-expert `F.linear`。
 
-## 1.2 R64
+## 1.2 RegH
 
 固定：
 
 ```text
-R64 = kron(kron(H4, H4), H4) / 8
+RegH = kron(kron(R4, R4), R4)    # R4 = H4 / 2
 ```
 
 其中：
@@ -36,7 +36,7 @@ H4 =
  [-1,  1,  1,  1]]
 ```
 
-R64 只在连续 G64 内变换；attention `o_proj` 的输入必须按每个 head 内部独立 G64 变换，禁止跨 head。
+RegH 只在连续 G64 内变换；attention `o_proj` 的输入必须按每个 head 内部独立 G64 变换，禁止跨 head。
 
 ## 1.3 Online DIAG
 
@@ -67,10 +67,10 @@ Online 的两个顺序保持：
 
 ```text
 E6: diag_then_rot
-    x -> x*D -> R64 -> HiF4 QDQ
+    x -> x*D -> RegH -> HiF4 QDQ
 
 E7: rot_then_diag
-    x -> R64 -> x*D -> HiF4 QDQ
+    x -> RegH -> x*D -> HiF4 QDQ
 ```
 
 E5：
@@ -79,7 +79,7 @@ E5：
 x -> x*D -> HiF4 QDQ
 ```
 
-所有 DIAG / R64 计算必须以 FP32 中间值执行，再进入 HiF4 QDQ；输出 dtype 回到 BF16/FP16 输入 dtype，与训练 reference 的 `_student_activation(...)->qdq_hif4_direct(..., BF16)` 对齐。
+所有 DIAG / RegH 计算必须以 FP32 中间值执行，再进入 HiF4 QDQ；输出 dtype 回到 BF16/FP16 输入 dtype，与训练 reference 的 `_student_activation(...)->qdq_hif4_direct(..., BF16)` 对齐。
 
 ---
 
@@ -87,9 +87,9 @@ x -> x*D -> HiF4 QDQ
 
 正式 E2–E7 启动前必须解决以下问题。
 
-## 2.1 E2/E4 R64 激活路径未实现
+## 2.1 E2/E4 RegH 激活路径未实现
 
-当前 `hif4_runtime.apply_dense_hif4_runtime()` 对 `direct / fusable / r64 / fusable_r64` 都只执行 HiF4 QDQ，没有真正执行 activation R64。因此 E2/E4 目前权重侧 R64 与激活侧不闭合。
+当前 `hif4_runtime.apply_dense_hif4_runtime()` 对 `direct / fusable / r64 / fusable_r64` 都只执行 HiF4 QDQ，没有真正执行 activation RegH。因此 E2/E4 目前权重侧 RegH 与激活侧不闭合。
 
 ## 2.2 Online 权重未离线 transform
 
@@ -142,14 +142,14 @@ Fusable DIAG 已折入权重 / norm / router，不增加在线 DIAG kernel。
 
 ```text
 activation
-  -> R64 + HiF4 QDQ Triton
+  -> RegH + HiF4 QDQ Triton
   -> grouped W13 GEMM
   -> SiLU*up
-  -> R64 + HiF4 QDQ Triton
+  -> RegH + HiF4 QDQ Triton
   -> grouped W2 GEMM
 ```
 
-attention Q/K/V 采用 contiguous G64 R64；`o_proj` 采用 per-head R64。
+attention Q/K/V 采用 contiguous G64 RegH；`o_proj` 采用 per-head RegH。
 
 ## 3.3 E5–E7 Online MoE
 
@@ -203,7 +203,7 @@ route_weights    = topk_weights.reshape(-1, 1)
 
 ---
 
-# 5. Kernel K1：R64 + HiF4 QDQ
+# 5. Kernel K1：RegH + HiF4 QDQ
 
 目标 API：
 
@@ -215,16 +215,16 @@ hif4_r64_quantize_hifx4_triton(x, *, out=None, head_dim=None)
 
 ```text
 head_dim=None:
-  每个 contiguous 64-value group 独立 R64
+  每个 contiguous 64-value group 独立 RegH
 
 head_dim=128 (o_proj):
   先按 [..., n_heads, head_dim] 划分，
-  再在每个 head 内按 G64 独立 R64，禁止跨 head。
+  再在每个 head 内按 G64 独立 RegH，禁止跨 head。
 ```
 
 ## 5.1 实现策略
 
-R64 采用三层 H4 butterfly：
+RegH 采用三层 H4 butterfly：
 
 ```text
 stage0: base-4 digit 2
@@ -241,7 +241,7 @@ y2 = ( a - b + c + d) / 2
 y3 = (-a + b + c + d) / 2
 ```
 
-三层后总归一化即 `/8`，与 `R64` reference 一致。
+三层后总归一化即 `/8`，与 `RegH` reference 一致。
 
 优先实现单-program register 版本；如果当前 Triton 版本无法安全完成 64-lane permutation，第一阶段允许采用 3 个极轻量 butterfly Triton stage + 1 个 HiF4 QDQ kernel 的 ping-pong workspace 版本，通过性能门禁后再融合为单 kernel。禁止退回 Python / per-expert 调度。
 
@@ -260,7 +260,7 @@ apply_r64_no_cross_head(x.float(), head_dim=...)
 
 ---
 
-# 6. Kernel K2：Dense Online DIAG/R64 + HiF4 QDQ
+# 6. Kernel K2：Dense Online DIAG/RegH + HiF4 QDQ
 
 目标 API：
 
@@ -280,8 +280,8 @@ hif4_online_dense_qdq_triton(
 
 ```text
 E5: x * D -> HiF4 QDQ
-E6: x * D -> R64 -> HiF4 QDQ
-E7: R64(x) -> *D -> HiF4 QDQ
+E6: x * D -> RegH -> HiF4 QDQ
+E7: RegH(x) -> *D -> HiF4 QDQ
 ```
 
 `d` 必须为 FP32 GPU tensor；runtime 不允许每个 forward 重新 `exp2(z)`。
@@ -321,7 +321,7 @@ sidecar 首次 load 可在 CPU，但每个 layer/projection 的 D 第一次使�
 
 ---
 
-# 7. Kernel K3：Routed Online DIAG/R64 + HiF4 QDQ
+# 7. Kernel K3：Routed Online DIAG/RegH + HiF4 QDQ
 
 这是 E5–E7 的核心 kernel。
 
@@ -380,7 +380,7 @@ store out[route_row, G64]
 load x
 load D
 FP32 x*D
-R64
+RegH
 HiF4 QDQ
 store
 ```
@@ -389,14 +389,14 @@ store
 
 ```text
 load x
-R64
+RegH
 load D
 FP32 *D
 HiF4 QDQ
 store
 ```
 
-如果 R64 第一版采用 3-stage ping-pong，则 `diag_then_rot` 的首 stage 同时 source-route gather + D multiply，`rot_then_diag` 的最终 QDQ 前同时 D multiply，禁止额外 routed-expand kernel。
+如果 RegH 第一版采用 3-stage ping-pong，则 `diag_then_rot` 的首 stage 同时 source-route gather + D multiply，`rot_then_diag` 的最终 QDQ 前同时 D multiply，禁止额外 routed-expand kernel。
 
 ---
 
@@ -448,7 +448,7 @@ up   [M*8,1,I]
 
 ```text
 hidden
- -> routed Online D_down/R64/HiF4 QDQ
+ -> routed Online D_down/RegH/HiF4 QDQ
  -> A_down [M*8,I]
  -> grouped W2 GEMM, top_k=1
  -> route_weights 在 GEMM accumulator FP32 阶段乘
@@ -512,7 +512,7 @@ gate_out     : M*topk*I
 up_out       : M*topk*I
 hidden_q     : M*topk*I
 down_out     : M*topk*H
-R64 ping-pong scratch（若第一版需要）
+RegH ping-pong scratch（若第一版需要）
 ```
 
 可以复用生命周期不重叠的 buffer，但优先保证生命周期清晰；不要为了省一块 buffer 引入未验证的 CUDA stream alias hazard。
@@ -521,13 +521,13 @@ R64 ping-pong scratch（若第一版需要）
 
 # 12. 必须新增的 correctness tests
 
-## 12.1 R64 kernel
+## 12.1 RegH kernel
 
 GPU 对 PyTorch reference，覆盖 contiguous G64 / per-head G64 / BF16 / FP16。
 
 ## 12.2 Online Dense
 
-覆盖：`use_r64=false`、`diag_then_rot + R64`、`rot_then_diag + R64`，比较 `_student_activation(...)->qdq_hif4_direct`。
+覆盖：`use_r64=false`、`diag_then_rot + RegH`、`rot_then_diag + RegH`，比较 `_student_activation(...)->qdq_hif4_direct`。
 
 ## 12.3 Online routed QDQ
 
@@ -562,7 +562,7 @@ enforce_eager=true
 GPU 仅 0–3
 ```
 
-顺序：E1 Direct -> E2 Direct+R64 -> E3 Fusable -> E4 Fusable+R64 -> E5 Online -> E6 Online diag->rot -> E7 Online rot->diag。
+顺序：E1 Direct -> E2 Direct+RegH -> E3 Fusable -> E4 Fusable+RegH -> E5 Online -> E6 Online diag->rot -> E7 Online rot->diag。
 
 每个 smoke 记录：load success、首 token finite、prompt tok/s、generation tok/s、peak GPU memory、是否出现 Python expert-loop trace。
 
@@ -601,7 +601,7 @@ E6/E7 >= 0.15 * E1 tok/s
 
 第一版通过 correctness + smoke 后再做：
 
-1. 将 3-stage R64 + QDQ 融合为单 Triton kernel。
+1. 将 3-stage RegH + QDQ 融合为单 Triton kernel。
 2. 将 Gate/Up 两个 activation transform 合并为一个 dual-output routed transform kernel：同一次 load `x`，分别乘 `D_gate/D_up` 并各自 QDQ。
 3. 若 Gate/Up 两次 grouped GEMM launch 成为明显瓶颈，再设计 branch-aware dual-input W13 grouped Triton kernel；仍保持 `D_gate != D_up` exact 语义。
 4. 最后再考虑真正 packed HiF4 weight + inline decode GEMM；这属于最终部署性能优化，不阻塞当前算法精度实验。
@@ -614,7 +614,7 @@ E6/E7 >= 0.15 * E1 tok/s
 
 ```text
 Task K1
-  R64 GPU transform + HiF4 QDQ
+  RegH GPU transform + HiF4 QDQ
   -> unit test
   -> E2 short-generate smoke
 
@@ -645,4 +645,4 @@ Task K8
   通过后才恢复原 Task14 的 E2–E7 formal eval
 ```
 
-任何 Task 出现算法语义不确定，必须停止实现并确认，不允许自行改变：DIAG sharing 范围、`diag_then_rot/rot_then_diag`、R64 placement、Router BF16 语义、HiF4 QDQ rounding、Q/K/V/O 或 gate/up/down 的独立性。
+任何 Task 出现算法语义不确定，必须停止实现并确认，不允许自行改变：DIAG sharing 范围、`diag_then_rot/rot_then_diag`、RegH placement、Router BF16 语义、HiF4 QDQ rounding、Q/K/V/O 或 gate/up/down 的独立性。

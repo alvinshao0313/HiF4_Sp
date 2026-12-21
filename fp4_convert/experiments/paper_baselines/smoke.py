@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from . import entry  # register the paper formats before vLLM starts worker processes
+from .mixh import QUANT_METHOD as MIXH_QUANT_METHOD
 
 
 def main():
@@ -20,7 +21,7 @@ def main():
     config = json.loads((model / "config.json").read_text())
     quant = config.get("quantization_config", {}).get("quant_method")
     kwargs = {}
-    if quant != "paper_fp4":
+    if quant not in ("paper_fp4", MIXH_QUANT_METHOD):
         kwargs["kernel_config"] = {"linear_backend": "emulation", "moe_backend": "emulation"}
     llm = LLM(model=str(model), tensor_parallel_size=2, dtype="bfloat16",
               max_model_len=256, max_num_seqs=2, max_num_batched_tokens=256,

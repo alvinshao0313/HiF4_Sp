@@ -13,7 +13,7 @@
 
 | 任务 | 控制进程 PID | run（相对 `Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/`） |
 | --- | --- | --- |
-| R64＋scale 评测 | 495450 | `c4_20261118T024647Z` |
+| RegH＋scale 评测 | 495450 | `c4_20261118T024647Z` |
 | 全专家 GPTQ 转换 | 523958 | `s1k_all_experts_20261118T032650Z` |
 | matrix_norm 重复评测 | 549491 | `matrix_norm_repeats_20261118T034732Z` |
 
@@ -82,7 +82,7 @@
 
 | 实验 | 控制器 PID | GPU | 暂停时的当前评测 |
 | --- | ---: | --- | --- |
-| S1K 全专家 R64＋GPTQ | 1221133 | 0–1 | `r64_gptq/round_04/mmlu_pro` |
+| S1K 全专家 RegH＋GPTQ | 1221133 | 0–1 | `r64_gptq/round_04/mmlu_pro` |
 | matrix_norm 重复评测 | 549491 | 4–5 | `ours_a20/round_05/mmlu_pro` |
 
 run 仍分别是旧结果目录下的 `s1k_all_experts_20261118T032650Z`、`matrix_norm_repeats_20261118T034732Z`。暂停不是持久化 checkpoint，不能承受进程退出或机器重启；恢复后实际推进须检查原日志，不能把 SIGCONT 送达等同于实验完成。
@@ -107,7 +107,7 @@ python results/repository_organization/20261120T032612Z/resume_paused.py
 
 - 695 个 Python 文件语法检查通过；反向归一化包名和明确列出的路径调整后，AST 与原源码一致，没有算法表达式变化。786 个本地冻结文件保持原 SHA256。
 - 60 项既有测试通过。检查时阻止新代码导入旧包；覆盖格式边界、真实模型权重片段、重构数学、保存/恢复、HiF4 GPTQ 以及 vLLM 的新进程注册。
-- 空闲 GPU 6 的小张量 QDQ 检查通过：HiF4 CPU/GPU 输出一致；MXFP4 direct、R64、FHT32 的量化值、packed code 对应的编码及尺度与参考实现完全一致。没有重新跑全模型 TP2 或正式下游评测。
+- 空闲 GPU 6 的小张量 QDQ 检查通过：HiF4 CPU/GPU 输出一致；MXFP4 direct、RegH、FHT32 的量化值、packed code 对应的编码及尺度与参考实现完全一致。没有重新跑全模型 TP2 或正式下游评测。
 - 补充实验 workflow、MXFP4 entry、paper_baselines entry 的新模块 `--help` 均退出 0；旧实验的源码、重复评测适配和全专家适配哈希检查通过，14 个原进程保持挂起。
 - 两个现有导出模型的 runtime sidecar 均可由新包加载器和既有 vLLM 加载器读取；不需要导入本地旧包。此检查不等于重新验证整个模型的 TP2 生成。
 - 逐文件 Git pathspec、跟踪边界、文档链接和受保护内容的最终检查见本地 `final_verification.json`、`docs_check.log`；不将结构迁移验证表述为全量模型效果验证。
@@ -127,7 +127,7 @@ python results/repository_organization/20261120T032612Z/resume_paused.py
 
 | 任务 | 新控制器 PID | GPU | 接续位置 | 当前控制日志 |
 | --- | ---: | --- | --- | --- |
-| R64＋GPTQ | 2868819 | 0–1 | 第 4 轮 MMLU-Pro，随后补完第 4–5 轮 | [controller.log](../../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/s1k_all_experts_20261118T032650Z/jobs/continue_after_pause_20261120T065409Z/controller.log) |
+| RegH＋GPTQ | 2868819 | 0–1 | 第 4 轮 MMLU-Pro，随后补完第 4–5 轮 | [controller.log](../../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/s1k_all_experts_20261118T032650Z/jobs/continue_after_pause_20261120T065409Z/controller.log) |
 | matrix_norm A20 / B20 | 2868820 | 4–5 | A20 第 5 轮 MMLU-Pro，随后补完两模型第 5 轮 | [controller.log](../../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/matrix_norm_repeats_20261118T034732Z/jobs/continue_after_pause_20261120T065409Z/controller.log) |
 
 两组结果仍写回各自原 run 的 `evaluation/`。每个新 job 的 `plan.json`、`launch.json`、`status.json` 保存确切命令、脚本哈希、成功证据、归档映射和退出状态；统一入口是本地 `continuation.json`。接续前后 `prompt_audit.json` 和正式 `command.json` 完全一致，实际引擎均为 TP2。交付核查时 GPTQ 已新生成 3 条、A20 已新生成 4 条响应，日志没有新的实质异常；状态为“已启动，运行中”，不是“五轮完成”。验证记录为本地 `resume_verified.json`，确认推进后停止主动监控。原日志计时包含暂停与失败开销，不能直接用于方法转换成本对比。本次复用已有正式 TP2 资格和完成轮次证据，没有更改算法、安装环境或新增模型资格评测。

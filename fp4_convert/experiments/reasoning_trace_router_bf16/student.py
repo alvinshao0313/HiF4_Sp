@@ -63,7 +63,7 @@ class RouterStudent(Student):
             raise RuntimeError("only the real BF16 router weight may be optimized")
 
     def linear(self, x, name, weight, *, use_ste, head_dim=None, routing_weight=None):
-        # Weight-side R64/matrices and HiF4 QDQ are already in the export.
+        # Weight-side RegH/matrices and HiF4 QDQ are already in the export.
         activation = quantize(apply_r64_no_cross_head(x.float(), head_dim=head_dim), False)
         return (weighted_linear(activation, weight, routing_weight) if routing_weight is not None
                 else F.linear(activation, weight))

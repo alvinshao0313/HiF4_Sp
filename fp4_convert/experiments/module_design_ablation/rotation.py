@@ -1,4 +1,4 @@
-"""Tied orthogonal G64 transforms, initialized exactly to the existing R64."""
+"""Tied orthogonal G64 transforms, initialized exactly to the existing RegH."""
 from __future__ import annotations
 
 import torch
@@ -12,7 +12,7 @@ GROUP_SIZE = 64
 class CayleyRotation(nn.Module):
     """One orthogonal matrix per input group, with 2016 skew coordinates each.
 
-    Finite skew coordinates cover the Cayley chart around R64. The activation
+    Finite skew coordinates cover the Cayley chart around RegH. The activation
     and its projection weight must consume the SAME returned matrix, so both
     contributions participate in the gradient of a tied transform.
     """

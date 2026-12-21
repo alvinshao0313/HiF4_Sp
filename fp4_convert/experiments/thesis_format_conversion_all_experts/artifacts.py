@@ -41,7 +41,7 @@ def prepare(root, source):
     if not all(s.loss_mask.bool().all() for s in train):
         raise ValueError("matched S1K must preserve every complete valid sequence")
     protocol = copy.deepcopy(PROTOCOL)
-    protocol["gptq"].update(hessian_input="all valid tokens through every expert; R64 before activation QDQ",
+    protocol["gptq"].update(hessian_input="all valid tokens through every expert; RegH before activation QDQ",
                             layer_output="original top-8 router selections and weights only",
                             unvisited_expert="natural zero-route allowed; zero calibration input fails",
                             reference="https://github.com/vllm-project/llm-compressor/blob/0.9.0/src/llmcompressor/modeling/qwen3_moe.py")

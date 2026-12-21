@@ -58,7 +58,7 @@ class RotateQuantize(torch.autograd.Function):
     @staticmethod
     def backward(ctx, grad):
         from ..diag_gradient.r64_transform import r64_matrix
-        # R64 is symmetric, but retain the transpose in the derivative explicitly.
+        # RegH is symmetric, but retain the transpose in the derivative explicitly.
         r = r64_matrix(device=grad.device)
         return (grad.float().reshape(-1, 64) @ r.T).reshape_as(grad).to(ctx.dtype)
 

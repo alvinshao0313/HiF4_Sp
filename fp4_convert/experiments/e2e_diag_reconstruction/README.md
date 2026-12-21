@@ -22,11 +22,11 @@
 
 ## 协议要点
 
-- 原生 checkpoint 里每个 Linear 已有在线 H16。本实验的 `rot` 只指新增固定 R64 = `R4⊗R4⊗R4`。
+- 原生 checkpoint 里每个 Linear 已有在线 H16。本实验的 `rot` 只指新增固定 RegH = `R4⊗R4⊗R4`。
 - Teacher 永远是原生 NVFP4 block。第 l 层 Teacher 与 Student 吃同一个 progressive HiF4 输入 `X_l^H`。
-- 权重每一步都从固定 NVFP4 反量化 master `W_N` 出发，按当前 DIAG/R64 重新变换再做 HiF4 QDQ。
+- 权重每一步都从固定 NVFP4 反量化 master `W_N` 出发，按当前 DIAG/RegH 重新变换再做 HiF4 QDQ。
 - 主 loss 默认 `block_delta_nmse`。validation 用真实 QDQ（无 STE）选 best epoch。
-- 若 best validation 不严格优于同一结构的 `D=I` baseline，整层 DIAG 回滚为 identity；R64 若开启则保留。
+- 若 best validation 不严格优于同一结构的 `D=I` baseline，整层 DIAG 回滚为 identity；RegH 若开启则保留。
 
 ### online
 
@@ -36,7 +36,7 @@
 
 ### fusable
 
-只允许 `DIAG -> native H16 -> R64`。每层四组：`D_QKV`、`D_VO`（GQA 只在 KV-head 空间学，再重复到 Q-head）、`D_GU`、`D_UD`。
+只允许 `DIAG -> native H16 -> RegH`。每层四组：`D_QKV`、`D_VO`（GQA 只在 KV-head 空间学，再重复到 Q-head）、`D_GU`、`D_UD`。
 
 最终 fold：
 
@@ -101,4 +101,4 @@ bash .../scripts/eval/run_final_eval.sh OUT_DIR artifact CONVERSION_STATE_PT
 - 新固定 transform：只扩展 `core/transforms.py` 和配置 enum；`fold.py` / `semantic_hif4.py` 必须调用它
 - 新 benchmark：只扩展 `evaluation/runner.py` 和对应 `scripts/eval` preset
 
-DIAG/R64 矩阵顺序只有 `core/transforms.py` 一处实现。loss 分子分母只有 `training/losses.py` 一处实现。
+DIAG/RegH 矩阵顺序只有 `core/transforms.py` 一处实现。loss 分子分母只有 `training/losses.py` 一处实现。

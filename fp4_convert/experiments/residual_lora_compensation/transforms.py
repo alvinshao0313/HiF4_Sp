@@ -1,4 +1,4 @@
-"""Right-multiply input G64 blocks; the online activation R64 stays fixed."""
+"""Right-multiply input G64 blocks; the online activation RegH stays fixed."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -27,7 +27,7 @@ def block_right(weight: torch.Tensor, matrix: torch.Tensor) -> torch.Tensor:
 def fold_initial_diag(state, z: dict[str, torch.Tensor]):
     diag = build_moe_diag_state(state.spec, "fusable").to(state.router_weight.device)
     diag.load_snapshot(z)
-    # This folds D_out W D_in^-1, not R64 and not HiF4 quantization.
+    # This folds D_out W D_in^-1, not RegH and not HiF4 quantization.
     with torch.no_grad():
         return fold_fusable_moe_layer_state(state, diag, use_r64=False)
 

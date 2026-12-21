@@ -83,7 +83,7 @@ class TP2Student(Student):
 
 
 class FrozenTP2Student(TP2Student):
-    """Weights are already R64-transformed and HiF4 QDQ; never transform twice."""
+    """Weights are already RegH-transformed and HiF4 QDQ; never transform twice."""
     def __init__(self, base, eps):
         nn.Module.__init__(self)
         self.base, self.eps = base, eps

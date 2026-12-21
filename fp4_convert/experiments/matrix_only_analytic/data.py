@@ -86,6 +86,6 @@ def load_cpu_projection():
                 "selection_rule": "longest 4 sequences per split; 64 evenly spaced valid token positions each",
                 "input_semantics": "exact token-local native embedding + fixed native RMSNorm at layer 0",
                 "teacher": "native NVFP4 activation QDQ and decoded QKV-max-scale q_proj; BF16 Linear output",
-                "student": "fixed R64 activation + HiF4 G64 W4A4 QDQ; BF16 Linear output",
+                "student": "fixed RegH activation + HiF4 G64 W4A4 QDQ; BF16 Linear output",
                 "scope": "CPU local Linear diagnostic, not full-context decoder or downstream evaluation"}
     return weight, inputs["train"], inputs["validation"], frozen, manifest

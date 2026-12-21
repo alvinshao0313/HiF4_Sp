@@ -36,12 +36,12 @@
 | 独立 GPTQ、AWQ、SmoothQuant | H03、H04、H05，依次对应 | M03、M04、M05，依次对应 |
 | 完整融合 BRQ | H12 | M15 |
 | 标准 Walsh–Hadamard 在线旋转 | H07（H64） | M09（H32） |
-| 固定 R 在线旋转 | H08（R64） | M10（R32） |
+| 固定 R 在线旋转 | H08（RegH） | M10（R32） |
 | HiF4 权重尺度搜索 | H06 逐组搜索，H18 逐矩阵选常数 c | — |
-| R64 与权重尺度搜索组合 | H09 为 R64 + 逐组搜索，H19 为 R64 + 逐矩阵选 c | — |
+| RegH 与权重尺度搜索组合 | H09 为 RegH + 逐组搜索，H19 为 RegH + 逐矩阵选 c | — |
 | MXFP4 的 UOS 和二级尺度 | — | M06 为 UOS，M07 为 G256，M08 为 G512 |
 | R32 与 UOS、二级尺度组合 | — | M11 为 R32 + UOS。M12 在 M11 上加 G256，M13 在 M11 上加 G512 |
-| 在已有变换上叠加 GPTQ | H10 为 R64 + GPTQ | M14 为开发集选定的免校准组合 + GPTQ |
+| 在已有变换上叠加 GPTQ | H10 为 RegH + GPTQ | M14 为开发集选定的免校准组合 + GPTQ |
 | matrix_norm | H11 用干净 S1K，逐层训练 20 轮 | — |
 | Q30 的重构对照 | H13–H17 的训练设置见下文 | — |
 
@@ -50,18 +50,18 @@
 三、转换、校准与权重复用
 
 1. 对源模型文本推理中实际使用 NVFP4 的全部线性投影，同时转换权重和输入激活。Q30 包含 18,432 个专家投影和 192 个注意力投影。旧 MXFP4 组合只覆盖专家，本清单采用全量转换。Q4Q 需核对正式推理入口实际执行目标 W4A4。[旧 MXFP4 转换范围](../results/qwen3_mxfp4/combinations_tp2_20261113T154617Z/RUN.md)
-2. 标准 H64/H32 与固定 R64/R32 均保留归一化参数，权重离线旋转、激活在线旋转。BRQ 先融合归一化参数，再对残差空间施加带随机符号的 Walsh–Hadamard 块旋转并补偿相关分支。旋转种子为 17，HiF4 块宽 64，MXFP4 块宽 32。
-3. HiF4 使用 G64。H06/H09 对权重逐组做 full 分级尺度搜索，S0 编码偏移取 −2、−1、0、1、2，枚举合法子尺度。H18/H19 为每个完整的逻辑权重矩阵选一个共享常数 c，以该矩阵的重建 MSE 最小为准，候选为 6 至 8、步长 0.25。H19 在 R64 旋转后重新选 c。这四组的激活都用标准 c=7、阈值 4/2。
+2. 标准 H64/H32 与固定 RegH/R32 均保留归一化参数，权重离线旋转、激活在线旋转。BRQ 先融合归一化参数，再对残差空间施加带随机符号的 Walsh–Hadamard 块旋转并补偿相关分支。旋转种子为 17，HiF4 块宽 64，MXFP4 块宽 32。
+3. HiF4 使用 G64。H06/H09 对权重逐组做 full 分级尺度搜索，S0 编码偏移取 −2、−1、0、1、2，枚举合法子尺度。H18/H19 为每个完整的逻辑权重矩阵选一个共享常数 c，以该矩阵的重建 MSE 最小为准，候选为 6 至 8、步长 0.25。H19 在 RegH 旋转后重新选 c。这四组的激活都用标准 c=7、阈值 4/2。
 4. MXFP4 使用内层 G32 和 E2M1/E8M0。UOS 取 c=7.25。G256/G512 按相应 K 分组的 absmax/6 计算 FP32 外层尺度，按组缩放部分和后累加。UOS、二级尺度及其组合均同时作用于权重和激活。
 5. GPTQ 使用干净 S1K 的同一批 128 条完整训练序列，blocksize=128、percdamp=0.01、自然列顺序。MoE 按全 token、全专家统计，推理沿用原路由。AWQ 使用同一校准集，在 0 至 0.95 之间以 0.05 为步长搜索 20 个指数，按权重量化后的输出误差选尺度，融合投影共选尺度，推理加入目标格式的激活量化。SmoothQuant 取 alpha=0.5。
-6. H11 和 Q30-H13 均使用干净 S1K 的 128 条完整训练序列、独立 32 条验证序列，逐层训练 20 轮。H11 学习权重侧自由矩阵及指定的归一化参数。H13 固定激活 R64，权重侧矩阵采用 Cayley 正交参数化，归一化参数沿用 H11 的设置。Q30-H14 用原生模型自生成的 128 条完整训练轨迹、独立 32 条验证轨迹做 matrix_norm，训练 20 轮。H15 用同一批完整轨迹独立训练 5 轮。H16 按分层随机抽样、H17 按提示词覆盖选样，各保留约 50% 的训练 token，保留完整序列，各自独立训练 5 轮，共用原验证集。
-7. 重构时固定激活 R64，使用 batch=4、AdamW、lr=3e-4、weight_decay=0、cosine 调度、训练种子 42，以 block_delta_nmse 为目标，逐层按验证 NMSE 选优。5 轮和 20 轮训练各用对应调度。MoE router 冻结，router KL=0。H11 迁移到其他架构时按实际投影和归一化层适配。各评测种子共用同一套已验证的导出权重。
+6. H11 和 Q30-H13 均使用干净 S1K 的 128 条完整训练序列、独立 32 条验证序列，逐层训练 20 轮。H11 学习权重侧自由矩阵及指定的归一化参数。H13 固定激活 RegH，权重侧矩阵采用 Cayley 正交参数化，归一化参数沿用 H11 的设置。Q30-H14 用原生模型自生成的 128 条完整训练轨迹、独立 32 条验证轨迹做 matrix_norm，训练 20 轮。H15 用同一批完整轨迹独立训练 5 轮。H16 按分层随机抽样、H17 按提示词覆盖选样，各保留约 50% 的训练 token，保留完整序列，各自独立训练 5 轮，共用原验证集。
+7. 重构时固定激活 RegH，使用 batch=4、AdamW、lr=3e-4、weight_decay=0、cosine 调度、训练种子 42，以 block_delta_nmse 为目标，逐层按验证 NMSE 选优。5 轮和 20 轮训练各用对应调度。MoE router 冻结，router KL=0。H11 迁移到其他架构时按实际投影和归一化层适配。各评测种子共用同一套已验证的导出权重。
 
 领取任务时优先复用下列权重。
 
 - 第一节“只补三项”的 16 套配置全部已有导出。N9 和 Q4Q 的十套尺度方法各已有六项正式成绩。Q30 的 H07/H12/M09/M15、Q4Q 的 H07/M09 也各已有六项正式成绩。其余三项直接使用对应导出及运行时配置。[十套尺度方法的导出记录](../results/paper_baselines/table3_six_tasks_20261126/exports/) · [标准 Walsh 和 BRQ 的导出记录](../results/paper_baselines/brq_vs_online_walsh_six_20261127/eval/exports/)
 - Q30 的 H09、H10、H11、H13、H14、H15、H16、H17 均已有完整索引与分片。领取这八项时先取相应权重、运行时配置和配方，核对后直接做正式条件短测和九项评测。[既有配置与权重清单](../results/paper_experiment_inventory/20261120/EXPERIMENT_TABLE.md)
-- Q30-H08 可复用早期固定 R64 的 49 个权重分片。逐片 SHA-256 均与十月导出的记录一致。加载时使用十月的 model.safetensors.index.json、模型与分词配置、hif4_runtime_abi.json 和 hif4_runtime_spec.pt，接入当前入口后短测注意力和专家投影的在线旋转，再补九项。[49 个权重分片](../results/e2e_diag_reconstruction/shared_vllm_qwen3_30b/E2_r64_only/r64_only/) · [十月导出与运行时配置](../results/module_design_ablation/formal_20261008T074812Z/exports/fixed_r64/) · [原分片哈希](../results/module_design_ablation/formal_20261008T074812Z/exports/fixed_r64/weight_cleanup.json)
+- Q30-H08 可复用早期固定 RegH 的 49 个权重分片。逐片 SHA-256 均与十月导出的记录一致。加载时使用十月的 model.safetensors.index.json、模型与分词配置、hif4_runtime_abi.json 和 hif4_runtime_spec.pt，接入当前入口后短测注意力和专家投影的在线旋转，再补九项。[49 个权重分片](../results/e2e_diag_reconstruction/shared_vllm_qwen3_30b/E2_r64_only/r64_only/) · [十月导出与运行时配置](../results/module_design_ablation/formal_20261008T074812Z/exports/fixed_r64/) · [原分片哈希](../results/module_design_ablation/formal_20261008T074812Z/exports/fixed_r64/weight_cleanup.json)
 
 四、评测口径与交付
 

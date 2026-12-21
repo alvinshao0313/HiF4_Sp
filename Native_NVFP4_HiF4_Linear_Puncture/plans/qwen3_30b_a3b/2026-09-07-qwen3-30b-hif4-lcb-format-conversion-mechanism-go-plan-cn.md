@@ -3,7 +3,7 @@
 > 日期：2026-09-07  
 > 目标模型：`nvidia/Qwen3-30B-A3B-NVFP4`  
 > 主目标：解释 **NVFP4→HiF4 格式转换为什么会真实破坏推理精度，尤其为什么 LiveCodeBench 从正常作答变成思考不收束/生成失控**。  
-> 次目标：在主机制定位后，解释 E2 R64 与 E3 DIAG 分别改变了哪一个环节。  
+> 次目标：在主机制定位后，解释 E2 RegH 与 E3 DIAG 分别改变了哪一个环节。\
 > 正式数值真值：**真实 vLLM TP2 actual path**。  
 > 执行方式：交给 Codex Go 模式，从仓库当前状态继续端到端执行；除真正的科学/实现硬阻塞外，不在 Task 间停下来询问用户。  
 > 本计划明确排除 E4；不再恢复旧 semantic replay，也不重新搭第二套 decoder/runtime。
@@ -151,7 +151,7 @@ enforce_eager = true
 |---|---:|
 | E0 Native NVFP4 | 0.542857 = 95/175 |
 | E1 Direct HiF4 | 0.194286 = 34/175 |
-| E2 R64-only | 0.240000 = 42/175 |
+| E2 RegH-only | 0.240000 = 42/175 |
 | E3 DIAG | 0.222857 ≈ 39/175 |
 
 E0↔E1 逐题：
@@ -305,12 +305,12 @@ router decision change
 
 而不是把所有 `moe_out` 增长都归因于 router。
 
-## RQ3：R64 与 DIAG 分别改变了哪一环？
+## RQ3：RegH 与 DIAG 分别改变了哪一环？
 
 只在 RQ1/RQ2 找出的关键样本、token、layer 上复测：
 
 ```text
-E1 ↔ E2：R64
+E1 ↔ E2：RegH
 E1 ↔ E3：DIAG
 ```
 
@@ -455,7 +455,7 @@ real_vllm_hooks/gpu_pool integration
 ```text
 src/formats.py::qdq_hif4_direct
 src/native_nvfp4.py
-现有 R64 / DIAG transform helper
+现有 RegH / DIAG transform helper
 nvfp4_operator_parity 中已验证过的局部 operator/checkpoint helper
 正式 lighteval LCB extract_code / check_correctness
 ```
@@ -695,7 +695,7 @@ E2_formal_observed_recovery = E0 Pass / E1 Fail / E2 Pass
 E3_formal_observed_recovery = E0 Pass / E1 Fail / E3 Pass
 ```
 
-这一步回答正式 sampled LCB 中 R64/DIAG 出现了哪些**逐题 observed recovery/翻牌**。由于 formal 协议 `temperature=0.6` 且每题只有一次 generation，禁止把单题 `E1 Fail → E2/E3 Pass` 直接写成“因果救回”；因果解释必须由后续 deterministic greedy bridge、production puncture 和 state intervention 支撑。
+这一步回答正式 sampled LCB 中 RegH/DIAG 出现了哪些**逐题 observed recovery/翻牌**。由于 formal 协议 `temperature=0.6` 且每题只有一次 generation，禁止把单题 `E1 Fail → E2/E3 Pass` 直接写成“因果救回”；因果解释必须由后续 deterministic greedy bridge、production puncture 和 state intervention 支撑。
 
 输出：
 
@@ -1478,7 +1478,7 @@ expert/fused component q_expert
 routing component q_router
 ```
 
-E2/E3 后续机制复测必须复用同一套定义，才能比较 R64/DIAG 到底是在减少本地注入 `q`，还是改变上游传播 `p` / 两者夹角。
+E2/E3 后续机制复测必须复用同一套定义，才能比较 RegH/DIAG 到底是在减少本地注入 `q`，还是改变上游传播 `p` / 两者夹角。
 
 ## 17.7 明确禁止 full Attention standalone puncture
 
@@ -1981,7 +1981,7 @@ alpha = 0, 0.5, 1.0
 
 ---
 
-# 23. Task 16：RQ3 E2 R64，只沿主机制复测
+# 23. Task 16：RQ3 E2 RegH，只沿主机制复测
 
 E2 不重新做一套 discovery。
 
@@ -2022,11 +2022,11 @@ E1↔E2
 
 重点只看主链已发现的 boundary/layer。
 
-## 23.3 R64 分布机制
+## 23.3 RegH 分布机制
 
 在 E0 same-state quantizer input 上：
 
-- 复用现有 R64 transform helper；
+- 复用现有 RegH transform helper；
 - 只做 transform，不做第二套 runtime；
 - 验证 L2 norm 保持：
 
@@ -2047,7 +2047,7 @@ E1↔E2
 G_R^{act}=E_H(x)-E_H(xR)
 \]
 
-正值表示 R64 让该 state 更适合 HiF4。
+正值表示 RegH 让该 state 更适合 HiF4。
 
 ## 23.4 production puncture
 
@@ -2076,12 +2076,12 @@ HiF4 activation QDQ error ↓
 - router component；
 - critical reset layer 是否变化。
 
-## 23.5 R64 no-quant 等价控制
+## 23.5 RegH no-quant 等价控制
 
 只在 selected stateless puncture 上做辅助验证：
 
 - 使用同一 master/unquantized weight；
-- 复用当前 R64 transform/fold 语义；
+- 复用当前 RegH transform/fold 语义；
 - 禁用 HiF4 QDQ；
 - 检查整体线性变换保持数学等价到 BF16/FP32 合理容差。
 
@@ -2089,7 +2089,7 @@ HiF4 activation QDQ error ↓
 
 其目的只是防止错误表述：
 
-> R64 本身不是信息损失；变化来自 R64 改变了进入 HiF4 网格前的局部分布和随后误差方向。
+> RegH 本身不是信息损失；变化来自 RegH 改变了进入 HiF4 网格前的局部分布和随后误差方向。
 
 ---
 
@@ -2143,7 +2143,7 @@ E1 vs E3
 
 > DIAG 是降低了局部量化 injection，还是只是改了 error 方向/branch 分布，最终没有修复 thinking stability？
 
-不能预设 DIAG 一定比 R64 更稳定。
+不能预设 DIAG 一定比 RegH 更稳定。
 
 ---
 
@@ -2283,12 +2283,12 @@ analysis/FORMAT_CONVERSION_LCB_MECHANISM_SUMMARY.json
 13. first lexical divergence 与真正 accuracy-critical frontier 是否相距很远？
 14. 什么机制使 E1 无法正常结束 thinking？
 
-## R64
+## RegH
 
-15. R64 在 formal sampled regression 中出现了哪些 observed recovery/翻牌？这些现象中哪些又被 deterministic mechanism 证据支持？
-16. R64 是否降低了 HiF4 same-state QDQ error？
+15. RegH 在 formal sampled regression 中出现了哪些 observed recovery/翻牌？这些现象中哪些又被 deterministic mechanism 证据支持？
+16. RegH 是否降低了 HiF4 same-state QDQ error？
 17. 如果局部 QDQ error 降了但 task 仍没恢复，问题出在哪一环？
-18. R64 是否主要改变局部能量排布/error direction，而不是简单减小误差？
+18. RegH 是否主要改变局部能量排布/error direction，而不是简单减小误差？
 
 ## DIAG
 
@@ -2304,7 +2304,7 @@ analysis/FORMAT_CONVERSION_LCB_MECHANISM_SUMMARY.json
 - 是否需要 router/expert-aware objective；
 - 是否应该优化 format susceptibility 而不是 raw NMSE；
 - 是否需要针对 thinking termination/trajectory stability 的校准目标；
-- R64 是否值得 selective/adaptive 使用；
+- RegH 是否值得 selective/adaptive 使用；
 - DIAG 应该重点优化哪类 state。
 
 不得在实验前把这些写成既定结论。

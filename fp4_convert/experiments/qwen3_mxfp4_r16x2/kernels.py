@@ -1,4 +1,4 @@
-"""Fused FP32 R16x2 and floor-scale group32 QDQ; shared packed BF16 GEMM."""
+"""Fused FP32 R16x2 or MixH with floor-scale group32 QDQ and shared packed BF16 GEMM."""
 import torch
 from vllm.triton_utils import triton, tl
 from ..qwen3_mxfp4.kernels import _h4_stage, _h2_stage, packed_gemm
@@ -9,12 +9,14 @@ R16X2_NORMALIZATION = tl.constexpr(INV_SQRT_2)
 
 @triton.jit
 def activation_kernel(x_ptr, out_ptr, codes_ptr, scales_ptr, rotated_ptr,
-                      K: tl.constexpr, DIAGNOSTICS: tl.constexpr):
+                      K: tl.constexpr, DIAGNOSTICS: tl.constexpr, MIXH: tl.constexpr = False):
     row, block = tl.program_id(0), tl.program_id(1)
     BLOCK: tl.constexpr = 32
     lane = tl.arange(0, BLOCK)
     offset = row * K + block * BLOCK + lane
     x = tl.load(x_ptr + offset).to(tl.float32)
+    if MIXH:
+        x = tl.where((lane == 0) | (lane == 1) | (lane == 4) | (lane == 21), -x, x)
     x = _h4_stage(x, lane, 1)
     x = _h4_stage(x, lane, 4)
     x = _h2_stage(x, lane, 16) * R16X2_NORMALIZATION
@@ -45,16 +47,18 @@ def activation_kernel(x_ptr, out_ptr, codes_ptr, scales_ptr, rotated_ptr,
 
 def activation_qdq(x, variant, diagnostics=False):
     block = 32
-    if variant != "r16x2" or not x.is_cuda or x.dtype != torch.bfloat16 or x.ndim != 2 or x.shape[1] % block:
-        raise ValueError("Qwen MXFP4 requires CUDA BF16 matrices aligned to the variant's transform block")
+    dtypes = (torch.bfloat16, torch.float32) if variant == "mixh" else (torch.bfloat16,)
+    if (variant not in ("r16x2", "mixh") or not x.is_cuda or x.dtype not in dtypes
+            or x.ndim != 2 or x.shape[1] % block):
+        raise ValueError("Expected CUDA K32 BF16 matrices for R16x2 or BF16/FP32 matrices for MixH")
     x = x.contiguous()
-    output = torch.empty_like(x)
+    output = torch.empty_like(x, dtype=torch.bfloat16)
     codes = torch.empty_like(x, dtype=torch.uint8) if diagnostics else output
     scales = torch.empty((x.shape[0], x.shape[1] // 32), device=x.device, dtype=torch.uint8) if diagnostics else output
     rotated = torch.empty_like(x, dtype=torch.float32) if diagnostics else output
     if x.numel():
         activation_kernel[(x.shape[0], x.shape[1] // block)](
             x, output, codes, scales, rotated, x.shape[1], diagnostics,
-            num_warps=1, enable_fp_fusion=False)
+            MIXH=variant == "mixh", num_warps=1, enable_fp_fusion=False)
     return (output, codes, scales, rotated) if diagnostics else output
 

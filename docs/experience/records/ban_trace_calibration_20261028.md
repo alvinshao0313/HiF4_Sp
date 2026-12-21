@@ -8,7 +8,7 @@ MMLU-Pro 使用完整12032题。实现位于
 ## 固定实验
 
 模型沿用 `aime25_repeats/matrix_norm_20261015T081958Z/export`，权重为已有 BF16 QDQ 导出，
-保留在线 R64、HiF4 激活量化、fusable_r64 ABI3；没有重新重构模型或训练 router。
+保留在线 RegH、HiF4 激活量化、fusable_r64 ABI3；没有重新重构模型或训练 router。
 三组为关闭 Ban 的top-8、已有正式512窗口C4 Ban、自生成轨迹重新校准Ban。
 LCB 每组完整175题×3轮，MMLU-Pro 每组完整12032题×1轮，共12次正式评测。
 

@@ -81,18 +81,18 @@ Native NVFP4
 Direct HiF4
 ```
 
-### Q2. DIAG 和 R64 各自贡献多少？二者是否互补？
+### Q2. DIAG 和 RegH 各自贡献多少？二者是否互补？
 
 比较：
 
 ```text
 Direct HiF4
-R64 only
+RegH only
 Online DIAG
-Online DIAG -> R64
-Online R64 -> DIAG
+Online DIAG -> RegH
+Online RegH -> DIAG
 Fusable DIAG
-Fusable DIAG -> R64
+Fusable DIAG -> RegH
 ```
 
 ### Q3. Fusable 四组 DIAG 中谁贡献最大？
@@ -554,12 +554,12 @@ shared cache=s1k_original_n128_v32_seed42
 |---|---|---:|
 | E0 | Native NVFP4 | No |
 | E1 | Direct HiF4 | No |
-| E2 | Direct HiF4 + R64 | No |
+| E2 | Direct HiF4 + RegH | No |
 | E3 | Fusable DIAG | Yes |
-| E4 | Fusable DIAG→R64 | Yes |
+| E4 | Fusable DIAG→RegH | Yes |
 | E5 | Online DIAG | Yes |
-| E6 | Online DIAG→R64 | Yes |
-| E7 | Online R64→DIAG | Yes |
+| E6 | Online DIAG→RegH | Yes |
+| E7 | Online RegH→DIAG | Yes |
 
 **执行顺序：**
 
@@ -605,12 +605,12 @@ eval_seed=42
 直接比较：
 
 ```text
-E1 -> E2 : R64 only
+E1 -> E2 : RegH only
 E1 -> E5 : Online DIAG
-E5 -> E6 : DIAG 后加 R64
+E5 -> E6 : DIAG 后加 RegH
 E6 vs E7 : 顺序
 E3 vs E5 : fusable freedom cost
-E4 vs E6 : fusable freedom cost with R64
+E4 vs E6 : fusable freedom cost with RegH
 ```
 
 - [ ] **Step 5: 固定 winner**

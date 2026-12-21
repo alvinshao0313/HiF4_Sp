@@ -20,7 +20,7 @@ from ..qwen3_mxfp4.review_answers import RULES, digest, parse_final, plain
 LABELS = {
     "native": "原生 NVFP4",
     "direct": "直接 MXFP4",
-    "r64": "能量均衡 R64＋MXFP4",
+    "r64": "能量均衡 RegH＋MXFP4",
     "fht32": "标准 Walsh–Hadamard H32＋MXFP4",
     "r16x2": "能量均衡 R16 扩展 R32＋MXFP4",
     "direct_uos_c7p25": "UOS c7.25",

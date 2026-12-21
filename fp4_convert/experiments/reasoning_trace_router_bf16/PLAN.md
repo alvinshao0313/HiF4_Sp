@@ -4,7 +4,7 @@
 
 ## 固定算法
 
-- 使用 B 原有 128 train / 32 val 完整原生轨迹，不再生成、过滤或换题。教师为固定原生 NVFP4；学生直接加载 B 已融合 HiF4 QDQ 导出值，不重复变换或量化普通权重，保留其激活 R64/HiF4 路径。
+- 使用 B 原有 128 train / 32 val 完整原生轨迹，不再生成、过滤或换题。教师为固定原生 NVFP4；学生直接加载 B 已融合 HiF4 QDQ 导出值，不重复变换或量化普通权重，保留其激活 RegH/HiF4 路径。
 - 教师与学生分别维护自己的完整前缀，在相同 token 位置对齐 48 层实际 gate；教师使用原生 NVFP4 层运行逻辑，学生使用自己的 router 输入与已选 router 层输出。
 - 唯一损失为 teacher→student top-mass KL：128 专家完整 softmax，教师 top-8 加聚合 tail，T=1，按有效 token 平均。所有普通投影、专家、norm、已融合变换冻结，不加入 NMSE 或硬路由损失。
 - router 参数、梯度、AdamW 一二阶动量都为 BF16，无 FP32 主权重；softmax、KL 和统计归约 FP32。优化器 step 标量计数不属于主权重。

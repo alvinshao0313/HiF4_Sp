@@ -6,6 +6,10 @@
 
 ## 输入不一致时，分数差不能单独归因于格式转换
 
+2026-12-19 的 [Q4Q 验证集核对](../records/fp4_paper_baselines_20261119.md)发现，按题干和有序选项统一空白与大小写，原版 MMLU 的 1,531 道 validation 题中，28 道与 test 重合，另 1 道与 dev 重合。保留正式划分，同时报告剔除这 29 题后的排序。BoolQ 的常规论文评分与选优共用 validation，选优后需注明这一点。该检查限于当前缓存版本和文本匹配规则，不能排除同义改写。
+
+复核 `lm_eval` 的逐题 JSONL 时，按文件中的 LF 逐行读取。MMLU validation 的 `nutrition/4` 含有 Unicode 字符 U+0085，`str.splitlines()` 会把同一条记录拆开，导致推理退出 0 后核验仍然报错。每科前两题的短测覆盖不到此例。遇到这类错误，先保留原文件，核对引擎退出码、记录数和输入，再逐题复算。见 [Q4Q 的两次完整复核](../records/fp4_paper_baselines_20261119.md)。
+
 [2026-09-07 正式 LCB 协议审计](../../../Native_NVFP4_HiF4_Linear_Puncture/results/long_trajectory_stability/format_conversion_lcb_mechanism_go_20260907/00_audit/FORMAL_PROTOCOL_MISMATCH.md) 发现 E0 的 175/175 输入带 chat wrapper，而 E1/E2/E3 与 E0 完全一致的输入均为 0/175。该批分数可以保留为历史观测，不能解释成相同输入下仅改变量化格式的因果效应。
 
 比较前应检查实际输入 token、模板、thinking 设置、样本 ID、采样参数与评分口径；配置中的 null 不能被当成显式开启。优先使用适用的已有逐样本证据，不因文档整理重复评测。正式 sampled 评测与隔离 greedy 机制诊断分开解释，不互相替代。
@@ -118,7 +122,7 @@ SampleLevelComputation，未走 SamplingMetric 的采样数量分支；实际 Do
 最终答案，明确区分任何扩展解析口径，不从思考正文挑选匹配金标的答案。不同模型
 解析成功率不同时，不能把原始自动分数差直接归因于量化或旋转收益。
 用户随后要求真实准确率，统一最终提交复核恢复了 3490 个此前漏识别的提交，原生／
-直接／R64 得到 62.8788%／59.6970%／59.1414%。原始成功解析的答案全部保持不变；
+直接／RegH 得到 62.8788%／59.6970%／59.1414%。原始成功解析的答案全部保持不变；
 15 个特殊案例在不显示模型和金标的队列中判定后再评分，14 个无最终提交的截断回答
 保留 0。复核结果与原严格 JSON 分数分开保存，并核对各采样序号均值与整体一致。
 
@@ -154,7 +158,7 @@ AIME配对重采样按30道题保留各题5个回答，不能当作150道独立�
 
 2026-10-21 完成复核的 [B 末层与输出端词表 top-64＋tail KL 实验](../../../Native_NVFP4_HiF4_Linear_Puncture/results/reasoning_trace_last_head/run_20261020T031200Z/comparison.md)将这一边界扩展到最终词表目标：固定原 B 前缀、router 和基础权重，仅联合训练末层矩阵及 norm、final norm 和可融合 head matrix，验证 KL 降低约 12.2%，完整 TP2 评测却出现 MMLU-Pro 上升、AIME avg5 下降的任务折中。本轮四项平均正向损失观测变差，但变化的逐题配对 95% 区间跨 0，不能宣称稳定改善或稳定退化，也不能据此判断词表 KL 普遍无效。7 条歧义回答逐条复核后无二元改判；另核对了 7 条到达输出上限且没有最终提交的回答，均按既定口径保留 0。结果限于本轮 B 数据、候选 LR、验证选优及联合训练配方，未拆分各可学习组件的贡献。配置、源代码摘要、原始回答和复核依据见[实验入口](../../../fp4_convert/experiments/reasoning_trace_last_head/README.md)与[记录导航](../records/README.md)。
 
-2026-10-15 的[15 组模块消融](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/REPORT.md)在约定数据版本恢复和逐题配对验证后确认，模块收益依赖组合及任务：固定 R64 相对直接转换的六项观测均提高；仅学习 DIAG、正交旋转或自由矩阵能提高 MMLU-Pro，但可能降低 ARC/AIME25；独立 norm、router 块矩阵和 λ=1 的 Top-mass KL 没有通用增益。应报告受控配对和每项结果，区分观察到的折中与稳定收益；不能用局部 NMSE/路由指标、某一个下游任务或单轮综合分证明全局最优。等预算 LR 筛选仍会选中不同 LR，因此比较的是各自选优配方；正交共享旋转与权重侧自由矩阵还同时改变正交约束和两侧绑定，不能只归因于其中一项。该结论限定于这轮 native 初始化、S1K 128/32、每层 20 epochs 及有限 LR 候选；没有消融的 NMSE/MSE、分组大小和校准数据优劣仍未建立。
+2026-10-15 的[15 组模块消融](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/REPORT.md)在约定数据版本恢复和逐题配对验证后确认，模块收益依赖组合及任务：固定 RegH 相对直接转换的六项观测均提高；仅学习 DIAG、正交旋转或自由矩阵能提高 MMLU-Pro，但可能降低 ARC/AIME25；独立 norm、router 块矩阵和 λ=1 的 Top-mass KL 没有通用增益。应报告受控配对和每项结果，区分观察到的折中与稳定收益；不能用局部 NMSE/路由指标、某一个下游任务或单轮综合分证明全局最优。等预算 LR 筛选仍会选中不同 LR，因此比较的是各自选优配方；正交共享旋转与权重侧自由矩阵还同时改变正交约束和两侧绑定，不能只归因于其中一项。该结论限定于这轮 native 初始化、S1K 128/32、每层 20 epochs 及有限 LR 候选；没有消融的 NMSE/MSE、分组大小和校准数据优劣仍未建立。
 
 2026-09-30 接续[五项全量精度恢复](../../../fp4_convert/experiments/downstream_accuracy_recovery/PLAN.md)时，核查到已有 group_top_mass 的 MMLU-Pro 300 题两次分数为 70.00% 与 74.33%。两份保存的模型配置仅模型路径不同，生成参数与引擎 seed 相同，实际输入一致，但 299/300 个生成文本不同。原因尚未证明；不能把差异直接归因于随机 seed，也不能只取最高分代表稳定收益。旧 E0 的实际 prompt 虽匹配，却使用不同的 batch token 容量，需在本轮共同配置下重新评测。
 
@@ -171,3 +175,7 @@ AIME配对重采样按30道题保留各题5个回答，不能当作150道独立�
 ### 编译量化路径与 QA 的有限分数检查（2026-11-20）
 
 N9 融合 MXFP4 的 lm_eval 短测曾在选项 loglikelihood 全为 NaN 时仍写出 acc，且随后清理异常退出。评分表存在不能证明有效计算；先核对逐题概率的有限性、完整覆盖和退出状态。本次显式补齐 Triton 默认 constexpr 参数 FHT32=False，消除 torch.compile 参数分析错误，并在 CLI 返回前关闭 vLLM 引擎；同一8题设置与多批40题设置随后均得到有限分数并正常退出。新入口遇到非有限选项概率立即失败，不替换分数或继续评分。适用证据与失败产物索引见[两小模型单项记录](../records/fp4_single_methods_20261120.md)；这不等于任何方法已取得正式精度提升。
+
+[2026-12-21 的标准 H32 对照](../records/fp4_paper_baselines_20261119.md)中，N9 MXFP4 短测的 560 个选项分数均有限且可复算，日志已出现 `Shutdown complete`，评测进程随后仍收到 SIGABRT。应分别核对选项值、评测子进程退出码、外层命令退出码和同批次后续任务的实际启动记录。保留异常现场，核验原权重和协议后在独立目录复测。这次复测正常退出，原生异常的根因仍未知。
+
+同次 N9 的全量 QA 退出 0，仍缺少投影记录。[运行时记录函数](../../../3rdparty/vllm/vllm/model_executor/layers/quantization/hif4_runtime.py)在捕获计算图时写入固定元数据。[vLLM 的 AOT 加载路径](../../../3rdparty/vllm/vllm/compilation/decorators.py)命中缓存可直接执行已有图，跳过捕获。遇到这种情况要核对本次进程的记录，不能拿短测的记录替代。恢复批次保留 `VLLM_USE_AOT_COMPILE=1` 并设置 `VLLM_DISABLE_COMPILE_CACHE=1`，实际覆盖仍以新进程的逐投影核验为准。此现象不能解释此前的 SIGABRT。

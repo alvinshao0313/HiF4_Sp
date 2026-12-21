@@ -6,7 +6,7 @@ E4 → Group-top-mass 迁移。方案已获用户确认，实际运行状态以�
 
 ## 固定方法与数据
 
-- 激活侧固定 R64；权重侧训练 G64 自由矩阵及每层 input/post-attention norm。
+- 激活侧固定 RegH；权重侧训练 G64 自由矩阵及每层 input/post-attention norm。
   router 权重和原生基础权重冻结；norm 和输入变化仍可间接改变路由。
 - 每层 20 epochs、全局 batch=4、matrix/norm LR=`3e-4`、AdamW、weight decay=0、
   cosine、seed=42；仅用验证 block-delta NMSE 选 epoch，router KL 权重为 0。

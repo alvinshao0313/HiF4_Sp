@@ -12,7 +12,7 @@
 
 - `native_qwen3_8b/activation_3d_viz/`：旧 Qwen3-8B 激活可视化。
 - `native_qwen3_8b/h4_block_rotation/`：旧 Qwen3-8B H4 block rotation 实验。
-- `native_qwen3_8b/diag_gradient/`：旧 DIAG/H4/R64 实验脚本和报告；当前 30B 主线使用 `fp4_convert/experiments/diag_gradient/r64_transform.py`，旧论文引用另保留冻结版本。
+- `native_qwen3_8b/diag_gradient/`：旧 DIAG/H4/RegH 实验脚本和报告；当前 30B 主线使用 `fp4_convert/experiments/diag_gradient/r64_transform.py`，旧论文引用另保留冻结版本。
 - `hifloat4/rotation/`：独立 HiFloat4 rotation 实验；Native 当前使用的是 `fp4_convert/src/rotation.py`，两者不是同一实现。
 - `qad/QAD/`、`qad/ScaleTuning/`：QAD 量化实验及其辅助代码，当前三条主线没有 import 引用。
 

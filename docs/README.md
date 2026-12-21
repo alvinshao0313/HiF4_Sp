@@ -20,13 +20,15 @@
 
 ## Native NVFP4 → HiF4 / MXFP4 研究
 
+[固定矩阵名称与历史键](../fp4_convert/README.md#matrices)统一为 RegH 和 MixH。旧 MXFP4 对照中的 R32 单独保留。
+
 主线模型为 `nvidia/Qwen3-30B-A3B-NVFP4`，详见 [Native 工程入口](../fp4_convert/README.md)。旧 Qwen3-8B QAT 的在线 rotation 与当前 MoE checkpoint 语义不同，结果不能直接混用。
 
 | 研究主题 | 入口 |
 | --- | --- |
 | 两小模型单项方法 | [融合 BRQ、QA 对齐、完整序列修复及运行状态](experience/records/fp4_single_methods_20261120.md) |
 | ACL 中文论文工作稿 | [已确认的六节大纲](guides/fp4_paper_outline.md) · [实验总表、统一设置与三机分工](../Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-19-fp4-paper-experiments-cn.md) · [逐配置参数、缺失轮次与已有分数](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/EXPERIMENT_TABLE.md) · [三台机器逐项任务](../Native_NVFP4_HiF4_Linear_Puncture/results/paper_experiment_inventory/20261120/SERVER_ASSIGNMENT.md) · [论文工作稿与证据入口](../LaTeX/README.md) |
-| 格式转换章节补充实验（无 AIME） | [R64＋scale / GPTQ 并列强基线、机制与消融、短程成本及执行顺序](../Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-11-16-thesis-format-conversion-supplement-plan-cn.md) · [五次均值、独立实现与运行入口](../fp4_convert/experiments/thesis_format_conversion_supplement/README.md) |
+| 格式转换章节补充实验（无 AIME） | [RegH＋scale / GPTQ 并列强基线、机制与消融、短程成本及执行顺序](../Native_NVFP4_HiF4_Linear_Puncture/plans/qwen3_30b_a3b/2026-11-16-thesis-format-conversion-supplement-plan-cn.md) · [五次均值、独立实现与运行入口](../fp4_convert/experiments/thesis_format_conversion_supplement/README.md) |
 | 原生 NVFP4 GPQA Diamond 基线 | [Qwen 推荐参数、ModelScope 数据与执行记录](experience/records/nvfp4_gpqa_20261109.md) |
 | Qwen3 路由专家 MXFP4／旋转／UOS 对照 | [原转换入口](../fp4_convert/experiments/qwen3_mxfp4/README.md) · [UOS c7.25](../fp4_convert/experiments/qwen3_mxfp4_uos/README.md) · [G256／G512 二级 scale 计划](../fp4_convert/experiments/qwen3_mxfp4_dualscale/PLAN.md) · [CPU／GPU 证据与 GPQA×10 状态](experience/records/qwen3_mxfp4_20261109.md) |
 | H32 与 R16 扩展 R32 下游对照 | [LCB／MMLU-Pro 每题10次、ARC-E/C 五轮评测入口](../fp4_convert/experiments/qwen3_mxfp4_rotation_eval/README.md) |

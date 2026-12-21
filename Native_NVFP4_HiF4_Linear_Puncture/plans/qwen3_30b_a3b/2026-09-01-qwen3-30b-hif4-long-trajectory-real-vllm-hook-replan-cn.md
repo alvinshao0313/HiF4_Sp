@@ -104,15 +104,15 @@ first token divergence
 - top-k expert 是否在低 router margin 处改变；
 - expert 切换后 hidden/logit error 是否明显跳升。
 
-## RQ4：R64、DIAG 分别改变了哪一环？
+## RQ4：RegH、DIAG 分别改变了哪一环？
 
 比较：
 
 ```text
 E0 ↔ E1：NVFP4 → Direct HiF4，主实验
-E1 ↔ E2：R64 的作用
+E1 ↔ E2：RegH 的作用
 E1 ↔ E3：DIAG 的作用
-E3 ↔ E4：DIAG + R64 的组合效应
+E3 ↔ E4：DIAG + RegH 的组合效应
 ```
 
 但执行优先级固定：先 E0/E1，后 E2/E3，最后 E4。
@@ -159,9 +159,9 @@ E3 ↔ E4：DIAG + R64 的组合效应
 |---|---|---|
 | E0 | native NVFP4 | 当前 Phase-A E0 真实 vLLM NVFP4 emulation |
 | E1 | Direct HiF4 | Phase-A ABI-3 optimized HiF4 runtime |
-| E2 | R64-only | Phase-A ABI-3 optimized HiF4 + R64 runtime |
+| E2 | RegH-only | Phase-A ABI-3 optimized HiF4 + RegH runtime |
 | E3 | adopted fusable DIAG | Phase-A adopted DIAG + ABI-3 HiF4 runtime |
-| E4 | adopted fusable DIAG + R64 | Phase-A adopted DIAG + R64 + ABI-3 runtime |
+| E4 | adopted fusable DIAG + RegH | Phase-A adopted DIAG + RegH + ABI-3 runtime |
 
 固定：
 
@@ -1498,7 +1498,7 @@ E1 16 samples
 比较：
 
 ```text
-E1 ↔ E2：R64 是否降低局部 state error、但改变 decision-sensitive direction/router？
+E1 ↔ E2：RegH 是否降低局部 state error、但改变 decision-sensitive direction/router？
 E1 ↔ E3：DIAG 是否更稳定地减小 actual-path drift？
 ```
 
@@ -1510,7 +1510,7 @@ E1 ↔ E3：DIAG 是否更稳定地减小 actual-path drift？
 
 回答：
 
-- DIAG+R64 是否在某些层降低 reconstruction/state error；
+- DIAG+RegH 是否在某些层降低 reconstruction/state error；
 - 是否同时增加 router/decision-sensitive mismatch；
 - 为什么局部收益没有线性变成端到端收益。
 

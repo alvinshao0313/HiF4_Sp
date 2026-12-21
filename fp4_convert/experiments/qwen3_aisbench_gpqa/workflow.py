@@ -43,7 +43,7 @@ def run(root, phase):
             raise ValueError("All eight prompt-only TP4 probes must pass first")
     equivalence = read(root / "direct_r64_preservation.json")
     if equivalence["status"] != "passed":
-        raise ValueError("Direct/R64 kernel preservation verification is missing")
+        raise ValueError("Direct/RegH kernel preservation verification is missing")
     state = {"status": "running", "pid": os.getpid(), "started_at": now(), "phase": phase, "stages": {}}
     lock, failed = threading.Lock(), threading.Event()
     save(target, state)

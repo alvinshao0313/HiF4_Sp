@@ -1,4 +1,4 @@
-"""One-sided Cayley constraint; fixed activation R64 and the clean A20 recipe."""
+"""One-sided Cayley constraint; fixed activation RegH and the clean A20 recipe."""
 import argparse
 import gc
 from pathlib import Path
@@ -26,7 +26,7 @@ from .export import save_layer, finish, _copy_json_without_quantization, _copy_t
 
 class WeightOrthogonalParameters(LayerParameters):
     def __init__(self, base):
-        # Construct only frozen-R64/norm state, never allocate the free matrices.
+        # Construct only frozen-RegH/norm state, never allocate the free matrices.
         super().__init__(base, "norm")
         for name, weight in projection_weights(base):
             if name != "router":

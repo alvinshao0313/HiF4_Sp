@@ -6,7 +6,7 @@
 
 适用目录：`Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction`
 
-本计划**仅替换原 2026-08-21 计划中的 Task 14–19**。Task 0–13 的模型契约、Native semantic、ModelOpt loader、HiF4/R64 数学、vLLM runtime 和统一评测框架仍然作为前置基础，不重新设计；但由于 Task 13 之后对 Router、rollback、artifact 和 MoE resume 做了重构，正式实验前必须执行一次新的受影响路径回归门禁。
+本计划**仅替换原 2026-08-21 计划中的 Task 14–19**。Task 0–13 的模型契约、Native semantic、ModelOpt loader、HiF4/RegH 数学、vLLM runtime 和统一评测框架仍然作为前置基础，不重新设计；但由于 Task 13 之后对 Router、rollback、artifact 和 MoE resume 做了重构，正式实验前必须执行一次新的受影响路径回归门禁。
 
 ---
 
@@ -29,7 +29,7 @@ Task 13 以后发生了以下事实性改动：
 6. artifact 升级为 schema v3，同时保存：
    - `candidate_z`
    - `adopted_z`
-   - Router KL / rollback policy / R64 / rot order 等可重放语义。
+   - Router KL / rollback policy / RegH / rot order 等可重放语义。
 7. E2E eval 支持 `--artifact_diag_variant adopted|candidate`。
 8. Qwen3-MoE `start_layer>0` resume 已修正：
    - 不再覆盖旧 `config.json`
@@ -77,7 +77,7 @@ TP=2 formal eval
 no native online Hadamard
 Fusable = shared D_QKV / D_VO / D_GU + per-expert D_UD
 Online = expert-specific upper bound
-R64 = fixed R4⊗R4⊗R4
+RegH = fixed R4⊗R4⊗R4
 ```
 
 Native TP1/TP2 parity 的 Case-A 诊断也继续作为历史 correctness 证据，不重复完整 puncture 调查。
@@ -112,9 +112,9 @@ wrong Router input
 
 因此旧 E3 最终 artifact 本质接近 Direct HiF4，不能用于评价 Fusable DIAG。
 
-### E4 Fusable DIAG → R64
+### E4 Fusable DIAG → RegH
 
-同 E3，旧 E4 48 层全部 Router rollback，不能用于评价“DIAG 是否在 R64 下联合优化有效”。
+同 E3，旧 E4 48 层全部 Router rollback，不能用于评价“DIAG 是否在 RegH 下联合优化有效”。
 
 旧 E3/E4：
 
@@ -131,12 +131,12 @@ wrong Router input
 ```text
 E0 Native NVFP4 formal fast eval
 E1 Direct HiF4 formal fast eval
-E2 Direct HiF4 + R64 formal fast eval
+E2 Direct HiF4 + RegH formal fast eval
 E3 corrected Fusable DIAG full retrain
-E4 corrected Fusable DIAG → R64 full retrain
+E4 corrected Fusable DIAG → RegH full retrain
 E5 Online DIAG full retrain
-E6 Online DIAG → R64 full retrain
-E7 Online R64 → DIAG full retrain
+E6 Online DIAG → RegH full retrain
+E7 Online RegH → DIAG full retrain
 ```
 
 当前旧 Phase-A 目录没有完成统一的 E0–E7 formal fast eval，因此 E0/E1/E2 不训练，但必须在 corrected Phase-A 下重新评测。
@@ -236,7 +236,7 @@ enforce_eager = true
 
 # Task 14：重构后 correctness gate + corrected Phase A E0–E7
 
-> **2026-08-28 runtime 适配备注**：E2 旧评测是在优化后的 `R64 -> HiF4 QDQ` Triton runtime 接入前启动，现有 E2 结果仅保留作历史诊断，不进入正式 E0–E7 对比。当前默认从 E3 继续；E3–E7 以及未来补跑 E2 必须使用 HiF4 runtime ABI v3。启动层会隔离无 ABI/旧 ABI 的 materialized checkpoint 与 metrics；vLLM runtime 也会拒绝旧 `r64/fusable/online` sidecar。未来正式补 E2 时显式设置 `RUN_E2_WITH_ABI3=1`。
+> **2026-08-28 runtime 适配备注**：E2 旧评测是在优化后的 `RegH -> HiF4 QDQ` Triton runtime 接入前启动，现有 E2 结果仅保留作历史诊断，不进入正式 E0–E7 对比。当前默认从 E3 继续；E3–E7 以及未来补跑 E2 必须使用 HiF4 runtime ABI v3。启动层会隔离无 ABI/旧 ABI 的 materialized checkpoint 与 metrics；vLLM runtime 也会拒绝旧 `r64/fusable/online` sidecar。未来正式补 E2 时显式设置 `RUN_E2_WITH_ABI3=1`。
 
 ## Task 14.0：先修正式实验基础设施
 
@@ -625,18 +625,18 @@ eval_seed=42
 |---|---|---|
 | E0 | Native NVFP4 | fresh eval only |
 | E1 | Direct HiF4 | fresh eval only |
-| E2 | Direct HiF4 + R64 | fresh eval only |
+| E2 | Direct HiF4 + RegH | fresh eval only |
 | E3 | corrected Fusable | full new |
-| E4 | corrected Fusable→R64 | full new |
+| E4 | corrected Fusable→RegH | full new |
 | E5 | Online | full new |
-| E6 | Online→R64 | full new |
-| E7 | Online R64→DIAG | full new |
+| E6 | Online→RegH | full new |
+| E7 | Online RegH→DIAG | full new |
 
 正式排名只用 adopted。
 
 ### Task 14.5b：E0/E1/E2 LiveCodeBench 基线
 
-为尽早观察“Native NVFP4 → Direct HiF4 / Direct HiF4+R64”对代码生成能力的损失，E0/E1/E2 在 Task14 阶段额外跑完整：
+为尽早观察“Native NVFP4 → Direct HiF4 / Direct HiF4+RegH”对代码生成能力的损失，E0/E1/E2 在 Task14 阶段额外跑完整：
 
 ```text
 LiveCodeBench task = lcb:codegeneration_v6|0
@@ -658,7 +658,7 @@ enforce_eager = true
 ```text
 E0 Native NVFP4
 E1 Direct HiF4
-E2 Direct HiF4 + R64
+E2 Direct HiF4 + RegH
 ```
 
 E3–E7 及 Task15–18 中间大规模消融不跑 LiveCodeBench，避免把高成本代码生成评测扩散到所有 run。LiveCodeBench 不参与中间 winner 排名；Task19 再对最终 finalists 统一复测/补测。
@@ -776,7 +776,7 @@ F_router* = best adopted run among R00/R10/R01/R11
 
 # Task 16：Fusable component ablation，改为围绕最终 Router policy
 
-旧 Task15 固定 `use_r64=false`，现在不再合理，因为如果 F* 是 E4，强行去掉 R64 会同时改变结构背景和 DIAG component。
+旧 Task15 固定 `use_r64=false`，现在不再合理，因为如果 F* 是 E4，强行去掉 RegH 会同时改变结构背景和 DIAG component。
 
 新规则：
 
@@ -805,7 +805,7 @@ B0 = E1 Direct HiF4
 若 `F_router*.use_r64=true`：
 
 ```text
-B0 = E2 Direct HiF4 + R64
+B0 = E2 Direct HiF4 + RegH
 ```
 
 ## 16.2 component 矩阵
@@ -1069,7 +1069,7 @@ Candidate diagnostic 版本默认不进入 AIME/LiveCodeBench finalist。
 
 ## 20.1 主表
 
-1. Native / Direct / R64 baseline：E0/E1/E2
+1. Native / Direct / RegH baseline：E0/E1/E2
 2. corrected Phase A：E3–E7
 3. Router 2×2：KL × Router rollback
 4. Candidate vs adopted deployment diagnostic
@@ -1279,7 +1279,7 @@ scripts/eval/run_final_eval.sh        # finalists 同时跑 AIME + LiveCodeBench
 12. Router 2×2 完成 `KL {0,0.5} × router rollback {on,off}`，且只从 adopted full-policy run 中选正式 winner。
 13. Router KL 梯度仅更新 `D_GU`。
 14. Router rollback 仅回退 `D_GU`；loss rollback 才允许整层 DIAG identity。
-15. Component ablation 继承 F_router* 的结构/R64/Router policy，不再强行固定 no-R64。
+15. Component ablation 继承 F_router* 的结构/RegH/Router policy，不再强行固定 no-RegH。
 16. Task17/18 使用 exact recipe clone，只改变单一消融因素。
 17. Summarizer 正确识别 split rollback、Router KL、candidate/adopted，不再依赖旧 `would_rollback` 字段。
 18. Candidate diagnostic 不进入正式 `best_fusable/best_online/best_overall` 自动排名。

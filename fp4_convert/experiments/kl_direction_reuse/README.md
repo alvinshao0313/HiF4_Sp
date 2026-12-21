@@ -1,13 +1,13 @@
 # 单层 KL 方向复用实验
 
 独立实验；复用 `non_equivalent_reconstruction` 的参数化和量化底层，
-不读取 E4/旧 DIAG，不改变旧实验。原生 NVFP4 → 固定 R64/HiF4 为共同起点。
+不读取 E4/旧 DIAG，不改变旧实验。原生 NVFP4 → 固定 RegH/HiF4 为共同起点。
 
 ## 冻结协议
 
 - Qwen3-30B-A3B-NVFP4；独立训练 0-based 层 8、24、40，不合并结果。
 - `group` 64×64 输入变换、两个 RMSNorm 可学习；其余权重冻结。
-- 普通矩阵 R64 初始化，router I64 初始化；无正交/逆关系/额外惩罚。
+- 普通矩阵 RegH 初始化，router I64 初始化；无正交/逆关系/额外惩罚。
 - A：完整层输出标准 MSE；B：带符号的缓存最终 KL 方向；C：直接最终 KL。
 - 三组均加 `top_partial` router 辅助损失：全专家归一化、teacher top-8、T=1、λ=1。
   不截断 router 辅助梯度，允许传回 Attention；不强制 teacher 路由。

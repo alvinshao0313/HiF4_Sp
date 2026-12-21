@@ -96,7 +96,7 @@ def fit(nodes, inputs, target, method, parent_outputs=None):
             "sequences": len(inputs), "awq_ratio": state.ratio}
 
 
-def calibrate_block(block, hidden, kwargs, target, method):
+def calibrate_block(block, hidden, kwargs, target, method, *, fit_group=fit, fit_experts=None):
     nodes = {n: m for n, m in block.named_modules() if isinstance(m, Projection) and not m.fp8}
     device = hidden[0].device if not nodes else next(iter(nodes.values())).weight.device
     for node in nodes.values():
@@ -126,21 +126,25 @@ def calibrate_block(block, hidden, kwargs, target, method):
                     args, kw = move((args, kw), device)
                     out = parent(*args, **kw)
                     yield out[0] if isinstance(out, tuple) else out
-            records.append(fit(selected, xs, target, method, parent_outputs if need_parent else None))
+            records.append(fit_group(selected, xs, target, method, parent_outputs if need_parent else None))
+            del xs, calls
     for experts in expert_layers.values():
         calls = capture(block, [experts], hidden, kwargs, device)
         xs = projected_inputs(calls[experts])
+        if fit_experts is not None:
+            records.extend(fit_experts(experts, xs, target, method))
+            continue
         for expert in experts.experts:
             first = [expert[n] for n in ("gate_proj", "up_proj") if n in expert]
             down = expert["down_proj"]
             def expert_outputs():
                 for x in xs:
                     yield down(experts.activated(expert, x.to(device)))
-            records.append(fit(first, xs, target, method, expert_outputs if method == "awq" else None))
+            records.append(fit_group(first, xs, target, method, expert_outputs if method == "awq" else None))
             # All tokens inform each expert. The real router still selects top-k
             # in the block forward used to propagate the next layer's inputs.
             inner = [experts.activated(expert, x.to(device)).cpu() for x in xs]
-            records.append(fit([down], inner, target, method))
+            records.append(fit_group([down], inner, target, method))
     expected = {node.name for node in nodes.values()}
     covered = [name for record in records for name in record["names"]]
     if len(covered) != len(expected) or set(covered) != expected:

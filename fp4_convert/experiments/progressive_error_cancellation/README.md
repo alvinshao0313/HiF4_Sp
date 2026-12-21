@@ -11,7 +11,7 @@ baseline, direct_l010, direct_l030, jvp_l010, jvp_l030, shuffled_l030
 ```
 
 All runs use `group` G64 matrices, absolute hidden-output MSE, `top_mass`
-router auxiliary loss, and the same E4/R64 initialization. A completed layer
+router auxiliary loss, and the same E4/RegH initialization. A completed layer
 freezes its progressive hidden boundary. The next layer receives either the
 same-sample cumulative residual (`direct`), its native fixed-route STE JVP
 (`jvp`), or a deterministic sample permutation (`shuffled`). The direction is

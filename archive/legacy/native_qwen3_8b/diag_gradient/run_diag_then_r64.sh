@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 先 DIAG 再 R64
+# 先 DIAG 再 RegH
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

@@ -1,7 +1,7 @@
 # matrix_norm HiF4 上的 Ban
 
 本模块针对现有 Qwen3-30B `matrix_norm` 导出，支持 48 层、128 专家、原始 top-k=8、
-`fusable_r64` runtime ABI 3。保留融合权重、在线 R64、HiF4 激活 QDQ 和现有 Triton GEMM。
+`fusable_r64` runtime ABI 3。保留融合权重、在线 RegH、HiF4 激活 QDQ 和现有 Triton GEMM。
 不安装依赖，不改模型文件，不替换原评测任务。
 
 复现来源为 [MingZwhy 仓库固定版本](https://github.com/MingZwhy/An-Empirical-Study-on-Expert-Pruning/tree/3ac1169c9a48f6cda2477975a024aadba5d02f8b)，
@@ -92,7 +92,7 @@ sidecar、导出记录、权重索引和实际权重文件的路径/大小/mtime
 ## 数值与统计边界
 
 - 校准入口显式传递 `HIF4_RUNTIME_SPEC_PATH`，与根 `main.py` 一致；worker 核对隐式和
-  显式 sidecar 解析相同，确保嵌套 MoE helper 使用 R64。
+  显式 sidecar 解析相同，确保嵌套 MoE helper 使用 RegH。
 - compact 按相同 k 分组，复用现有 QDQ 和 routed GEMM。最终输出补零到原 top-8
   再调用原 `moe_sum`，保留其累加方式；底层专用 top-3/4 核会逐次 BF16 舍入，不能直接替代。
 - 原生 fused router 与上游 PyTorch softmax/topk 的微小算术差异可能在 HiF4 路径中放大。

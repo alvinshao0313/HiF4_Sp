@@ -2,7 +2,7 @@
 
 返回[仓库首页](../../README.md) · [目录与文件归属](../../docs/guides/repository_layout.md)。本页按用途分类现有实现；Python 包名已迁为 `fp4_convert`，实验参数和产物路径保持不变。目录存在不代表实验完成；结果以对应 manifest、日志及指标为准。
 
-四个主模型共用的 [BRQ、GPTQ、AWQ 和 SmoothQuant 运行入口](paper_baselines/README.md) 同时覆盖 HiF4 和 MXFP4。
+四个主模型共用的 [BRQ、GPTQ、AWQ 和 SmoothQuant 运行入口](paper_baselines/README.md) 同时覆盖 HiF4 和 MXFP4。新做 MXFP4 转换时先核对[共享尺度规则](paper_baselines/README.md#mx-scale)，UnPair 用 Quark `even`，其余用项目 `floor`。
 
 两款 Qwen 的六任务旋转对照及无旋转条件下的增益融合消融见 [norm 融合实验](norm_fusion/README.md)。
 
@@ -14,7 +14,7 @@
 | 权重侧矩阵与 norm 的非等价重构 | [non_equivalent_reconstruction](non_equivalent_reconstruction/README.md) |
 | matrix_norm、旋转及目标函数消融 | [module_design_ablation](module_design_ablation/PLAN.md) |
 | 短程与数据效率 | [matrix_norm_efficiency](matrix_norm_efficiency/PLAN.md) |
-| R64＋scale、GPTQ、正交消融与论文补充实验 | [thesis_format_conversion_supplement](thesis_format_conversion_supplement/README.md) |
+| RegH＋scale、GPTQ、正交消融与论文补充实验 | [thesis_format_conversion_supplement](thesis_format_conversion_supplement/README.md) |
 | 全专家校准覆盖、C4 校准、重复评测适配 | [thesis_format_conversion_all_experts](thesis_format_conversion_all_experts) · [thesis_format_conversion_c4](thesis_format_conversion_c4) · [thesis_matrix_norm_repeats](thesis_matrix_norm_repeats) |
 
 ## MXFP4 转换与组件对照

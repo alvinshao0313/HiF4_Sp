@@ -1,4 +1,4 @@
-"""R64 scale search and streamed, actual-input MoE GPTQ adapters."""
+"""RegH scale search and streamed, actual-input MoE GPTQ adapters."""
 from types import SimpleNamespace
 import time
 

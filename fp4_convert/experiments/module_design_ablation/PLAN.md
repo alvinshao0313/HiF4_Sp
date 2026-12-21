@@ -32,7 +32,7 @@
 
 用户随后明确要求原生指标整套换回 LCB=54.2857% 的旧验收版本：MMLU-Pro/GSM8K 也采用该版，AIME25 因旧验收未测而沿用后来实测值。延续历史达标组旧五项与最好完整 AIME 轮次的选择；matrix_norm 追加三轮尚未全部完成时保留原消融分数并另列已完成轮次。最新重算见[完整旧原生基线比较](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/historical_native_comparison.json)，报告开头展示该表；原 comparison.json 与同轮配对证据保留，活动重测配置不改动。
 
-格式转换后的主要目标是 reasoning 数据集平均损失降低：MMLU-Pro、LCB、GSM8K、AIME25 avg5 四项各占 1/4，沿用每项 max(0, native−candidate) 的正向下降定义。ARC-E/C 继续保留完整结果作辅助，不计入主要排名。六项评测协议、模型和生成数据保持不变，原五项/六项均值仅作补充。完整 15 组按四项主目标重算后，matrix_norm 为 1.2250 pp，历史两阶段为 1.7084 pp，固定 R64 为 1.8024 pp，current_kl 为 4.1282 pp；仅 MMLU-Pro 的提升不足以认定模块有益。主目标配对区间与完整来源见[reasoning 分析](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/reasoning_objective_analysis.json)和[当前报告](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/REPORT.md)。
+格式转换后的主要目标是 reasoning 数据集平均损失降低：MMLU-Pro、LCB、GSM8K、AIME25 avg5 四项各占 1/4，沿用每项 max(0, native−candidate) 的正向下降定义。ARC-E/C 继续保留完整结果作辅助，不计入主要排名。六项评测协议、模型和生成数据保持不变，原五项/六项均值仅作补充。完整 15 组按四项主目标重算后，matrix_norm 为 1.2250 pp，历史两阶段为 1.7084 pp，固定 RegH 为 1.8024 pp，current_kl 为 4.1282 pp；仅 MMLU-Pro 的提升不足以认定模块有益。主目标配对区间与完整来源见[reasoning 分析](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/reasoning_objective_analysis.json)和[当前报告](../../../Native_NVFP4_HiF4_Linear_Puncture/results/module_design_ablation/formal_20261008T074812Z/REPORT.md)。
 
 按四项 reasoning 均值≤0.5 pp 判断历史组的额外 AIME 重复，至少需 101/150 正确（67.333%）；先前 100/150 是原六项口径的门槛。重复队列的生成和评分未改动，原六项汇总保留，新主目标由报告另行重算。用户另行要求的历史分数代入口径至少需 99/150（66%），仍高于最好一轮的 95/150；历史分数代入只作敏感性分析，不覆盖同轮正式比较或复用其配对区间。
 
@@ -47,11 +47,11 @@
 ## 当前实现核查
 
 - [已有 group manifest](../../../Native_NVFP4_HiF4_Linear_Puncture/results/non_equivalent_reconstruction/full48_20260915T084300Z/group_top_mass/manifest.json)：先使用 E4 adopted DIAG，再学习两组 norm 和 per-G64 权重侧矩阵；128/32 条 S1K 完整文本，seed=42，48 层、20 epochs/层、batch=4、lr=1e-4。
-- [参数定义](../non_equivalent_reconstruction/transforms.py)：普通矩阵从固定 R64 初始化，router 矩阵从 I64 初始化；训练期间没有正交约束。称它为“学习后的旋转矩阵”不准确，应称权重侧自由矩阵。
+- [参数定义](../non_equivalent_reconstruction/transforms.py)：普通矩阵从固定 RegH 初始化，router 矩阵从 I64 初始化；训练期间没有正交约束。称它为“学习后的旋转矩阵”不准确，应称权重侧自由矩阵。
 - [主损失](../non_equivalent_reconstruction/train.py)：同一 progressive student 输入上取原生 NVFP4 teacher 的层输出；block-delta NMSE 加 top_mass router KL。
 - [router 辅助分支](../non_equivalent_reconstruction/student.py)：在 MoE norm 前 detach。KL 直接更新独立 MoE norm/router 矩阵，不直接更新 attention。NMSE 仍更新整个当前层的可训练参数。
 - [DIAG 融合](../e2e_diag_reconstruction/core/moe_fold.py)：D_QKV、D_GU、D_VO、D_UD 成对补偿，router 使用 D_GU 的逆补偿。DIAG 组的 norm 数值可因融合而改变，但不等于增加独立 norm 自由参数。
-- [现有导出](../non_equivalent_reconstruction/materialize.py)与 vLLM runtime 使用固定在线 R64；目前不能直接部署任意学习后的 G64 旋转。对称旋转候选需要真实训练、导出和推理路径，不能训练后换回固定 R64。
+- [现有导出](../non_equivalent_reconstruction/materialize.py)与 vLLM runtime 使用固定在线 RegH；目前不能直接部署任意学习后的 G64 旋转。对称旋转候选需要真实训练、导出和推理路径，不能训练后换回固定 RegH。
 - [AIME 本地任务](../../../tasks/aime.py)已定义 `aime25_avg5|0`；`AvgAtN.compute` 对五次回答逐一评分后取均值。历史明细核对为 30 题、每题 5 个回答，但历史分数不自动进入本次对照。
 
 ## 已确认：共同起点（2026-10-08）
@@ -61,9 +61,9 @@
 具体初始化边界：
 
 - 基础权重来自上述固定的原生 packed NVFP4 snapshot，按现有 NVFP4 定义解码；teacher 保持原生 NVFP4 量化语义。不得改用 BF16 原始模型充当 teacher。
-- 独立 norm 从原生对应向量初始化；可融合 DIAG 从单位缩放初始化（log2 参数为 0）；需要 R64 的普通投影矩阵从固定 R64 初始化；可学习 router 矩阵从 I64 初始化。
-- 新组不读取旧 E4 `conversion_state.pt` 或旧 group 的 learned 参数；固定 R64 只作为明确列出的确定性初始化变换，不携带校准学习结果。
-- Direct HiF4 组不加 R64；其余带固定 R64 的无训练/可训练组按各自参数定义启动。每个新配置独立保存来源、初始化定义和输出，不从另一个消融组接续更新。
+- 独立 norm 从原生对应向量初始化；可融合 DIAG 从单位缩放初始化（log2 参数为 0）；需要 RegH 的普通投影矩阵从固定 RegH 初始化；可学习 router 矩阵从 I64 初始化。
+- 新组不读取旧 E4 `conversion_state.pt` 或旧 group 的 learned 参数；固定 RegH 只作为明确列出的确定性初始化变换，不携带校准学习结果。
+- Direct HiF4 组不加 RegH；其余带固定 RegH 的无训练/可训练组按各自参数定义启动。每个新配置独立保存来源、初始化定义和输出，不从另一个消融组接续更新。
 - 旧 `non_equivalent_reconstruction.train` 的默认 E4 加载不适合作为新消融入口；新实现应直接使用 native layer state。保留旧入口及其默认值，避免影响其他任务。
 
 现有两阶段模型与从头组的差异同时包含初始化和额外训练预算；如需要单独证明初始化收益，另做预算匹配对照，不能用这一个差值直接归因。
@@ -72,13 +72,13 @@
 
 ## 已确认的对照矩阵（2026-10-08）
 
-共同的固定旋转底座为：普通投影激活侧与权重侧均用 R64，router 保持原生 BF16。未列为可学习的参数均冻结。普通投影包含 Q/K/V/O 与各专家 gate/up/down。
+共同的固定旋转底座为：普通投影激活侧与权重侧均用 RegH，router 保持原生 BF16。未列为可学习的参数均冻结。普通投影包含 Q/K/V/O 与各专家 gate/up/down。
 
 | 组 | 可学习部分 | router 独立矩阵 | KL 设置 | 回答的问题 |
 | --- | --- | --- | --- | --- |
 | Native NVFP4 | 无 | 无 | 无 | 原生基准 |
-| Direct HiF4 | 无；不加 R64 | 无 | 无 | 直接格式转换损失 |
-| Fixed R64 HiF4 | 无；固定 R64 | 无 | 无 | 固定旋转本身的贡献 |
+| Direct HiF4 | 无；不加 RegH | 无 | 无 | 直接格式转换损失 |
+| Fixed RegH HiF4 | 无；固定 RegH | 无 | 无 | 固定旋转本身的贡献 |
 | Norm only | input norm、MoE norm | 无 | 0 / 1 配对 | 只调 norm 的效果与 KL 贡献 |
 | Fusable DIAG only | D_QKV、D_GU、D_VO、D_UD | 无；保留严格逆补偿 | 主组为 0 | 可融合等价缩放的贡献 |
 | Tied rotation only | 普通投影两侧共用的正交 Q64 | 无 | 主组为 0 | 单独学习对称旋转 |
@@ -90,13 +90,13 @@
 
 用户已明确选择完整 15 组：3 个无训练基准、11 个新训练配置、1 个历史权重参考。GPU 范围为 0/1/6/7；2–5 有其他活动任务，不纳入本轮调度。
 
-主比较按匹配参数化和训练预算做成对差值。Norm only 与 Fixed R64、DIAG only 与 Fixed R64、Tied rotation only 与 Tied rotation + norm、Weight matrix only 与 Weight matrix + norm、无 router/有 router 两组，以及同参数化 λ=0/1 各自回答不同问题。
+主比较按匹配参数化和训练预算做成对差值。Norm only 与 Fixed RegH、DIAG only 与 Fixed RegH、Tied rotation only 与 Tied rotation + norm、Weight matrix only 与 Weight matrix + norm、无 router/有 router 两组，以及同参数化 λ=0/1 各自回答不同问题。
 
 Tied rotation 与自由权重矩阵的比较同时改变两侧绑定和正交约束，可判断两种设计整体效果，不能再细分成其中某一个约束的独立因果效应；只有结果需要进一步归因时才提出额外对照。
 
 ## 对称旋转的数学定义与 KL 边界
 
-用户已明确选择“保持正交，比较等价的可学习旋转”。每个 G64 的激活与权重共用同一个可学习正交 Q，初始化为 R64：
+用户已明确选择“保持正交，比较等价的可学习旋转”。每个 G64 的激活与权重共用同一个可学习正交 Q，初始化为 RegH：
 
 ```text
 activation: xQ
@@ -105,9 +105,9 @@ Q Q^T = I
 未量化时：(xQ)(WQ)^T = xW^T
 ```
 
-“两侧共用”不要求 Q 本身等于 Q^T。未选择仅共享自由矩阵的非等价变体。实现采用反对称参数的 Cayley 映射：`A = skew(theta)`，`Q = solve(I - A/2, I + A/2) @ R64`；theta=0 时准确恢复 R64，每组 2,016 个独立参数。这个连续参数化始终保持实数意义的正交，有限精度误差需验证；其 chart 不覆盖相对 R64 恰有 -1 特征值的边界，不能称为无坐标限制的全空间优化。优化器与学习率的正式选择仍需结合验证预算确定。不同投影/专家的 G64 粒度与当前自由矩阵保持一致，O 投影不跨 head，TP 切分遵循实际权重分片。
+“两侧共用”不要求 Q 本身等于 Q^T。未选择仅共享自由矩阵的非等价变体。实现采用反对称参数的 Cayley 映射：`A = skew(theta)`，`Q = solve(I - A/2, I + A/2) @ RegH`；theta=0 时准确恢复 RegH，每组 2,016 个独立参数。这个连续参数化始终保持实数意义的正交，有限精度误差需验证；其 chart 不覆盖相对 RegH 恰有 -1 特征值的边界，不能称为无坐标限制的全空间优化。优化器与学习率的正式选择仍需结合验证预算确定。不同投影/专家的 G64 粒度与当前自由矩阵保持一致，O 投影不跨 head，TP 切分遵循实际权重分片。
 
-当前源码约束：vLLM 已有在线 DIAG 分支能分别处理 Q/K/V 及专家 gate/up/down 的不同变换，但其计算仍限定为逐通道 scale 与固定 R64。新的学习矩阵需要覆盖这些分支，并正确切分 O/down 的 TP 输入组；不能为了沿用单次共享激活量化而暗中把不同投影或专家的可学习矩阵绑定为同一矩阵。不修改活动实验正在依赖的代码。
+当前源码约束：vLLM 已有在线 DIAG 分支能分别处理 Q/K/V 及专家 gate/up/down 的不同变换，但其计算仍限定为逐通道 scale 与固定 RegH。新的学习矩阵需要覆盖这些分支，并正确切分 O/down 的 TP 输入组；不能为了沿用单次共享激活量化而暗中把不同投影或专家的可学习矩阵绑定为同一矩阵。不修改活动实验正在依赖的代码。
 
 router 保留 BF16，主对称旋转组不人为给 router 增加一对能相互抵消的旋转。其独立自由矩阵贡献用上表的无/有 router 矩阵配对解释。
 

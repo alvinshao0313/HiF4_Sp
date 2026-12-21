@@ -12,10 +12,10 @@
 
 - `--matrix_sharing linear`：每个 Linear 的全部 G64 输入组共享矩阵。
 - `--matrix_sharing group`：每个 G64 输入组独立矩阵。
-- 不同投影和专家不共享。普通投影初始化为 R64，router 初始化为 I64。
-- 学习矩阵不受正交、逆关系或旧 DIAG 截断约束。在线 R64 固定。
+- 不同投影和专家不共享。普通投影初始化为 RegH，router 初始化为 I64。
+- 学习矩阵不受正交、逆关系或旧 DIAG 截断约束。在线 RegH 固定。
 
-导出时矩阵全部融合进权重。普通权重保存为 HiF4 QDQ 后的 BF16，使用现有 vLLM R64→HiF4 激活算子及 MoE Triton 路径；router 保持 BF16。这里沿用项目的 HiF4 数值模拟 checkpoint 格式。
+导出时矩阵全部融合进权重。普通权重保存为 HiF4 QDQ 后的 BF16，使用现有 vLLM RegH→HiF4 激活算子及 MoE Triton 路径；router 保持 BF16。这里沿用项目的 HiF4 数值模拟 checkpoint 格式。
 
 ## Router 目标
 

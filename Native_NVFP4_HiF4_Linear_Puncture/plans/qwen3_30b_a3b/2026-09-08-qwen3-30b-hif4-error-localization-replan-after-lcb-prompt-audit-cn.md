@@ -194,7 +194,7 @@ e = y1_act  - y0
 → 必要时少量 full-prefix state reset/injection
 ```
 
-## RQ3：R64 / DIAG 是否修复已经确认的那条机制？
+## RQ3：RegH / DIAG 是否修复已经确认的那条机制？
 
 只有 RQ0 确认存在 clean task loss，且 RQ1/RQ2 找到稳定机制后才解锁。默认不启动。
 
@@ -357,7 +357,7 @@ MATERIAL:
 
 ### Gate C：没有支持 clean loss
 
-`CLEAN_FORMAT_LOSS_CONFIRMED = false`。立即停止“LCB 精度损失因果链”。此时后续只允许极小的 MoE 数值特性分析，不再做 task-causal reset/injection/R64/DIAG。
+`CLEAN_FORMAT_LOSS_CONFIRMED = false`。立即停止“LCB 精度损失因果链”。此时后续只允许极小的 MoE 数值特性分析，不再做 task-causal reset/injection/RegH/DIAG。
 
 注意：Gate A/B/C 只控制后续 **LCB task-causal mechanism** 是否继续，**不取消本 Task 中 MMLU-Pro300 E1–E7 的统一重跑；E0 始终复用旧正式结果。**
 
@@ -370,12 +370,12 @@ MATERIAL:
 ```text
 E0 = Native NVFP4
 E1 = Direct HiF4
-E2 = R64-only
+E2 = RegH-only
 E3 = adopted Fusable DIAG
-E4 = adopted Fusable DIAG + R64
+E4 = adopted Fusable DIAG + RegH
 E5 = Online DIAG
-E6 = Online DIAG -> R64
-E7 = Online R64 -> DIAG
+E6 = Online DIAG -> RegH
+E7 = Online RegH -> DIAG
 ```
 
 这里的 E3/E4 必须使用正式 adopted artifact；`E3_fusable_candidate` 只允许后续局部 DIAG 机制诊断，禁止进入 MMLU-Pro 正式 E0–E7 排名表。
@@ -435,7 +435,7 @@ enforce_eager = true
 
 最终报告必须把 MMLU-Pro300 新结果与 clean LCB E0/E1 放在同一个“统一端到端基线”章节中，用于回答：
 
-> 相同的 NVFP4→HiF4 转换在短程选择/推理与长程代码生成上的真实影响是否不同，以及 R64/DIAG/组合方案的端到端收益是否与局部 reconstruction 指标一致。
+> 相同的 NVFP4→HiF4 转换在短程选择/推理与长程代码生成上的真实影响是否不同，以及 RegH/DIAG/组合方案的端到端收益是否与局部 reconstruction 指标一致。
 
 ---
 
@@ -546,11 +546,11 @@ reset 后先看当前 predictor 的 E0 token `a` 是否重新成为 top1，或 s
 
 只有同时满足 Gate A 且 RQ1/RQ2 至少在 >=2 个 mechanism-regression case 上找到相同主要机制才解锁。
 
-## 11.1 R64：E2
+## 11.1 RegH：E2
 
 只跑同一批 case/token/frontier layer 和同一批 MoE puncture/quantizer feature/decision 指标。
 
-主要问：R64 是否降低危险 MoE local `q`；是否降低 G64 amax/HiF4 susceptibility；是否改变 q/p alignment 或 final decision direction；是否 rescue 已确认的 next-token decision。
+主要问：RegH 是否降低危险 MoE local `q`；是否降低 G64 amax/HiF4 susceptibility；是否改变 q/p alignment 或 final decision direction；是否 rescue 已确认的 next-token decision。
 
 不默认跑全 175 E2 clean LCB。只有局部机制稳定改善后，再单独决定是否值得做 task-level E2 benchmark。
 
@@ -571,9 +571,9 @@ E3_fusable_candidate/artifact_candidate
 ## 11.3 本轮明确不做的，是 E4/E6/E7 **机制深钻**，不是 MMLU-Pro 基线评测
 
 ```text
-不做：E4 DIAG+R64 的机制 puncture / state intervention
-不做：E6 DIAG→R64 的 task-causal recovery chain
-不做：E7 R64→DIAG 的 task-causal recovery chain
+不做：E4 DIAG+RegH 的机制 puncture / state intervention
+不做：E6 DIAG→RegH 的 task-causal recovery chain
+不做：E7 RegH→DIAG 的 task-causal recovery chain
 ```
 
 但 Task 2 中的 **MMLU-Pro300 E0–E7 统一端到端重跑全部必须完成**。这里不要把“机制实验不做”误解成“benchmark 不跑”。
@@ -678,7 +678,7 @@ Gate A:
 
 只有 Gate A/B 才要求：clean cohort、deterministic bridge、MoE-first RQ1、`e=q+p` closure、必要的 expert/router split。
 
-只有 Gate A 且 deterministic bridge 足够才要求：selected-layer state reset/injection、R64/DIAG diagnostic probe。
+只有 Gate A 且 deterministic bridge 足够才要求：selected-layer state reset/injection、RegH/DIAG diagnostic probe。
 
 最终目标不是“把计划全部跑完”，而是：
 

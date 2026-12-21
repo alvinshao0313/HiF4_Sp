@@ -100,7 +100,7 @@ def prepare(output, target_experts=6.07):
          "inference": INFERENCE, "tasks": TASKS, "seed": 1234, "calibration_seed": 0,
          "budget": budget,
          "code": source_identity(), "reuse_evidence": qualification,
-         "storage": "Existing BF16 QDQ export; weights and online HiF4/R64 unchanged."})
+         "storage": "Existing BF16 QDQ export; weights and online HiF4/RegH unchanged."})
     save(root / "status.json", {"status": "prepared", "created_at": now(), "phases": {}, "errors": []})
     print(f"BAN_TRACE_PREPARED {root}", flush=True)
     return root

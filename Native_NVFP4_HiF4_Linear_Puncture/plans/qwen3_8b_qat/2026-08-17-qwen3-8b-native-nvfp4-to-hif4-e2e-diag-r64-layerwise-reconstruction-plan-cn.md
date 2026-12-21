@@ -1,10 +1,10 @@
-# Qwen3-8B 原生 NVFP4 → HiF4 逐层 DIAG/R64 端到端重建 Implementation Plan
+# Qwen3-8B 原生 NVFP4 → HiF4 逐层 DIAG/RegH 端到端重建 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 在 `ISTA-DASLab/Qwen3-8B-FPQuant-QAT-NVFP4` 上实现一套可复现的、逐 Transformer Block 联合优化 DIAG 的 NVFP4→HiF4 转换流程，支持 `fusable` / `online` 两类 DIAG、可选固定 R64、reasoning-aware calibration、逐层 progressive reconstruction、validation rollback，以及端到端 reasoning benchmark 对比。
+**Goal:** 在 `ISTA-DASLab/Qwen3-8B-FPQuant-QAT-NVFP4` 上实现一套可复现的、逐 Transformer Block 联合优化 DIAG 的 NVFP4→HiF4 转换流程，支持 `fusable` / `online` 两类 DIAG、可选固定 RegH、reasoning-aware calibration、逐层 progressive reconstruction、validation rollback，以及端到端 reasoning benchmark 对比。
 
-**Architecture:** 复用现有 `NativeNVFP4SemanticLinear` 作为原生 NVFP4 teacher 数值语义，在新实验目录中升级为可切换 `native_nvfp4 / hif4_train_ste / hif4_eval` 的语义 Linear；每次只训练一个 Transformer Block 内的 DIAG，Teacher 和 Student 使用完全相同的 progressive HiF4 输入。权重始终从固定 NVFP4 反量化 master weight 出发，根据当前 DIAG/R64 实时做等价变换后重新执行 HiF4 QDQ；训练完成后使用 held-out validation 选择 best epoch，并强制执行整层 rollback gate。
+**Architecture:** 复用现有 `NativeNVFP4SemanticLinear` 作为原生 NVFP4 teacher 数值语义，在新实验目录中升级为可切换 `native_nvfp4 / hif4_train_ste / hif4_eval` 的语义 Linear；每次只训练一个 Transformer Block 内的 DIAG，Teacher 和 Student 使用完全相同的 progressive HiF4 输入。权重始终从固定 NVFP4 反量化 master weight 出发，根据当前 DIAG/RegH 实时做等价变换后重新执行 HiF4 QDQ；训练完成后使用 held-out validation 选择 best epoch，并强制执行整层 rollback gate。
 
 **Tech Stack:** Python 3 / PyTorch / Transformers Qwen3 / Accelerate / HuggingFace Datasets / 当前仓库 HiF4 fake-QDQ oracle / `lm_eval` / 仓库内 `3rdparty/lighteval`。
 
@@ -14,10 +14,10 @@
 - 第一阶段只实现 fake HiF4 QDQ 数值正确性与 E2E 精度验证；不要在本计划中同时实现 packed HiF4 kernel/vLLM 真量化部署。
 - 目标模型固定为 `ISTA-DASLab/Qwen3-8B-FPQuant-QAT-NVFP4`，36 个 decoder layers。
 - 量化覆盖范围严格与原生 NVFP4 checkpoint 一致：每层 `q_proj/k_proj/v_proj/o_proj/gate_proj/up_proj/down_proj` 共 7 个 Linear，总计 252 个；embedding、final norm、lm_head 不新增 HiF4 量化。
-- 原生 checkpoint 已有每个 Linear 的在线 H16 (`forward_hadamard_matrix`)；native H16 永远保留。本计划中的 `rot` 只指新增固定 R64。
-- R64 固定为现有 `diag_gradient/r64_transform.py` 中 `R4⊗R4⊗R4` 的 64×64 正交矩阵，不学习旋转参数。
-- `fusable` 只允许 `DIAG -> native H16 -> R64`；禁止 `fusable + rot_then_diag`。
-- `online` 允许 `native H16 -> DIAG -> R64` 与 `native H16 -> R64 -> DIAG`。
+- 原生 checkpoint 已有每个 Linear 的在线 H16 (`forward_hadamard_matrix`)；native H16 永远保留。本计划中的 `rot` 只指新增固定 RegH。
+- RegH 固定为现有 `diag_gradient/r64_transform.py` 中 `R4⊗R4⊗R4` 的 64×64 正交矩阵，不学习旋转参数。
+- `fusable` 只允许 `DIAG -> native H16 -> RegH`；禁止 `fusable + rot_then_diag`。
+- `online` 允许 `native H16 -> DIAG -> RegH` 与 `native H16 -> RegH -> DIAG`。
 - `fusable` 每层四组 DIAG：`D_QKV`、`D_VO`、`D_GU`、`D_UD`；`online` 每层 7 个 Linear 各自独立 DIAG。
 - 主训练粒度固定 `layer_joint`；`linear_independent` 只作为 `online` 消融，`fusable + linear_independent` 直接报错。
 - Teacher 固定为原生 NVFP4 block；不使用 BF16/dequantized block 作为主 teacher。
@@ -31,12 +31,12 @@
 - S1K 只做 batch 内动态 padding；padding 不参与 reconstruction loss。
 - 不实现 calibration 与下游评测集之间的题目污染/去重门禁。
 - Train/val calibration 默认 128/32，seed=42；同一 run 所有层使用同一批固定样本。
-- 每层训练后若 best validation 不严格优于该结构的 `D=I` baseline，则整层 DIAG 回滚为 identity；开启 R64 时 rollback 后仍保留 R64。
+- 每层训练后若 best validation 不严格优于该结构的 `D=I` baseline，则整层 DIAG 回滚为 identity；开启 RegH 时 rollback 后仍保留 RegH。
 - 不做单个 DIAG 局部 rollback。
 - 任意 NaN/Inf、64 分组维度错误、未知 judge 输出、数学等价性失败、fold 一致性失败均直接 fail；禁止 silent fallback。
 - 新实现必须以长期维护为目标：算法数学、数据构建、训练循环、评测逻辑、CLI/脚本分层，禁止把所有逻辑堆进一个 `train.py` 或 shell 脚本。
 - 依赖方向固定：`core` 不依赖 `data/training/evaluation`；`data` 只依赖 `core`；`training` 可依赖 `core/data`；`evaluation` 只依赖 `core` 和 artifact；CLI 与 shell scripts 只做参数编排和调用，不承载算法公式。
-- DIAG/R64 的矩阵顺序、weight transform、HiF4 runtime 语义必须只有一个实现源；fold、训练、评测统一复用，禁止复制三套近似相同公式。
+- DIAG/RegH 的矩阵顺序、weight transform、HiF4 runtime 语义必须只有一个实现源；fold、训练、评测统一复用，禁止复制三套近似相同公式。
 - 配置默认值只能定义一次；shell preset 只覆盖 CLI，不再复制 Python 默认配置逻辑。
 - 后续新增 calibration source、loss、评测任务或 transform 时，应优先扩展现有明确入口，而不是新增第二套 pipeline；同时禁止为了“以后可能用”预先搭建复杂 registry/plugin/factory 框架。
 - 不新增文件哈希、tensor hash、SHA/checksum、rotation hash 或完整性校验框架；现有 `rotation_sha256` 不用于本端到端实现。
@@ -73,7 +73,7 @@ X'=(XH)DR,\qquad W'=W_ND^{-1}R.
 X'=(XH)RD,\qquad W'=W_NR D^{-1}.
 \]
 
-无 R64 时令 `R=I`。
+无 RegH 时令 `R=I`。
 
 ### 1.3 Fusable 四组
 
@@ -86,7 +86,7 @@ X'=(XH)RD,\qquad W'=W_NR D^{-1}.
 
 GQA 的 `D_VO` 只在 KV-head 空间学习。若 `r=num_attention_heads/num_key_value_heads`，每个 KV head 的 `head_dim` scale block 连续重复 r 次，形成 O 输入侧 `D_VO_expanded`。禁止复制后再给每个 Q head 学独立 scale。
 
-通用 fusable 输入/输出等价变换，开启 R64 时：
+通用 fusable 输入/输出等价变换，开启 RegH 时：
 
 \[
 X'=(XD_{in})HR,
@@ -119,7 +119,7 @@ MLP：
 
 禁止在 SiLU 前对 gate 输出增加独立 `D_g`。
 
-### 1.4 R64 位置
+### 1.4 RegH 位置
 
 - q/k/v、gate/up：沿 hidden K 维连续 G64。
 - down：沿 intermediate K 维连续 G64。
@@ -132,7 +132,7 @@ MLP：
 第 l 层输入：`X_l^H`。
 
 \[
-Y_l^N=F_l^{NVFP4}(X_l^H),\qquad Y_l^H=F_l^{HiF4}(X_l^H;D,R64).
+Y_l^N=F_l^{NVFP4}(X_l^H),\qquad Y_l^H=F_l^{HiF4}(X_l^H;D,RegH).
 \]
 
 \[
@@ -157,8 +157,8 @@ L=L_{block}+\lambda_A L_{attn}+\lambda_M L_{mlp},
 
 Validation baseline 是同一结构下 `D=I`：
 
-- R64 off：Direct HiF4。
-- R64 on：R64-only HiF4。
+- RegH off：Direct HiF4。
+- RegH on：RegH-only HiF4。
 
 最终：
 
@@ -208,7 +208,7 @@ S1K 不截断，只做 batch 内最长动态 padding。`--calib_seqlen 1024` 只
 
 统一训练入口：
 
-主方案依赖 `core/config.py` 的唯一默认值，因此正式脚本只覆盖与默认不同的实验差异。例如默认就是 `fusable + layer_joint + s1k_teacher_cot + all + 20 epochs`，主方案只需显式开启 R64：
+主方案依赖 `core/config.py` 的唯一默认值，因此正式脚本只覆盖与默认不同的实验差异。例如默认就是 `fusable + layer_joint + s1k_teacher_cot + all + 20 epochs`，主方案只需显式开启 RegH：
 
 ```bash
 conda run -n hif4 python -m Native_NVFP4_HiF4_Linear_Puncture.experiments.e2e_diag_reconstruction.cli.train \
@@ -257,7 +257,7 @@ Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction/
   core/
     __init__.py
     config.py              # dataclass/CLI defaults/合法组合
-    transforms.py          # DIAG/R64/GQA 的唯一数学实现
+    transforms.py          # DIAG/RegH/GQA 的唯一数学实现
     semantic_hif4.py       # native/HiF4 switchable Linear runtime
     fold.py                # fusable fold 与 final runtime 固化
     artifact.py            # compact overlay 读写；仅轻量 metadata
@@ -311,7 +311,7 @@ Native_NVFP4_HiF4_Linear_Puncture/tests/e2e_diag_reconstruction/
 维护性约束：
 
 - shell 脚本只组织 preset 和调用 Python CLI；禁止在 shell 中拼算法分支或处理模型 tensor。
-- `core/transforms.py` 是 DIAG/R64 矩阵语义唯一 source of truth；`core/fold.py` 和 `core/semantic_hif4.py` 必须调用它，不重新手写公式。
+- `core/transforms.py` 是 DIAG/RegH 矩阵语义唯一 source of truth；`core/fold.py` 和 `core/semantic_hif4.py` 必须调用它，不重新手写公式。
 - `training/losses.py` 是 reconstruction loss 唯一 source of truth；trainer 和 validation 都调用同一套 numerator/denominator 函数。
 - `data/batching.py` 独立后，未来切 token-budget batching 时不改 calibration source 实现。
 - `evaluation/runner.py` 只负责把已经构建好的 semantic model 接到 benchmark；模型转换逻辑仍由 `core` 提供。
@@ -429,7 +429,7 @@ Expected: PASS。
 
 ---
 
-### Task 2: 固定 R64、online/fusable 数学变换与 GQA scale 扩展
+### Task 2: 固定 RegH、online/fusable 数学变换与 GQA scale 扩展
 
 **Files:**
 - Create: `Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction/core/transforms.py`
@@ -492,7 +492,7 @@ W_N
  -> right multiply H^T block16
  -> column divide D_in
  -> right multiply H block16
- -> optional R64 block64
+ -> optional RegH block64
  -> optional row multiply D_out
 ```
 
@@ -501,8 +501,8 @@ W_N
 `online_weight_transform`：
 
 ```text
-diag_then_rot: W_N -> column divide D -> optional R64
-rot_then_diag: W_N -> optional R64 -> column divide D
+diag_then_rot: W_N -> column divide D -> optional RegH
+rot_then_diag: W_N -> optional RegH -> column divide D
 ```
 
 - [ ] **Step 5: 运行测试**
@@ -783,7 +783,7 @@ Current layer 切 `native_nvfp4`，对 train/val 的同一个 `X_l^H` forward，
 
 - [ ] **Step 3: 计算 identity validation baseline**
 
-全部 z=0；Student=`hif4_eval`；按当前 run 决定 R64 on/off；真实 `qdq_hif4_direct`，无 STE。记录 `identity_val_loss/num/den`。
+全部 z=0；Student=`hif4_eval`；按当前 run 决定 RegH on/off；真实 `qdq_hif4_direct`，无 STE。记录 `identity_val_loss/num/den`。
 
 - [ ] **Step 4: Adam 与 scheduler**
 
@@ -820,11 +820,11 @@ D 更新后下一 optimizer step 必须从 master `W_N` 重新 transformed + HiF
 accepted = best_val_loss < identity_val_loss
 ```
 
-False 时整层全部 z 清零。若 R64 on，R64 保持 on。
+False 时整层全部 z 清零。若 RegH on，RegH 保持 on。
 
 - [ ] **Step 8: 写 rollback 单测**
 
-Fake layer 训练后 val 变差，断言最终 z 全零，下一层 input 来自 identity/R64-only student，而不是 bad state。
+Fake layer 训练后 val 变差，断言最终 z 全零，下一层 input 来自 identity/RegH-only student，而不是 bad state。
 
 - [ ] **Step 9: 每层 telemetry**
 
@@ -874,7 +874,7 @@ D_UD  -> up_proj transformed weight row scale + down_proj input inverse
 
 - [ ] **Step 2: 一次性物化 final transformed master weight**
 
-通过 `core/transforms.py` 在 Task 2 定义的 `fusable_weight_transform(...)` 生成 7 个 `W_preQ_final`；`core/fold.py` 禁止重新手写矩阵乘法顺序。Fold 后 wrapper 进入 `folded` 状态：activation 只保留 final runtime 真正存在的 native H16 + optional R64，不再读取 fusable DIAG。
+通过 `core/transforms.py` 在 Task 2 定义的 `fusable_weight_transform(...)` 生成 7 个 `W_preQ_final`；`core/fold.py` 禁止重新手写矩阵乘法顺序。Fold 后 wrapper 进入 `folded` 状态：activation 只保留 final runtime 真正存在的 native H16 + optional RegH，不再读取 fusable DIAG。
 
 - [ ] **Step 3: fold 正确性放单测，正式流程只保留一次必要 gate**
 
@@ -882,7 +882,7 @@ FP32 无量化 fold 等价性 `<1e-6` 由本 Task 的单元测试覆盖，不在
 
 - [ ] **Step 4: Online final runtime**
 
-Online 不 fold activation DIAG。Artifact 保存 7 个 fixed D；weight side按 fixed D 一次性 transformed + real HiF4 QDQ 后缓存 reconstructed weight，运行时仅保留 activation-side D/R64。
+Online 不 fold activation DIAG。Artifact 保存 7 个 fixed D；weight side按 fixed D 一次性 transformed + real HiF4 QDQ 后缓存 reconstructed weight，运行时仅保留 activation-side D/RegH。
 
 - [ ] **Step 5: Compact artifact schema**
 
@@ -995,7 +995,7 @@ write summary.json
 
 - [ ] **Step 3: 脚本分层与 `common.sh`**
 
-`common.sh` 只允许定义项目根目录、Python module 名称、结果根目录、通用启动函数；禁止在这里写 DIAG/R64 算法分支、默认超参矩阵或数据处理。`scripts/train/run_full.sh` 只表达一套正式训练 preset；未来增加新实验 preset 时放到对应 `train/ablation/eval/smoke` 子目录，不继续往一个大脚本里追加 case。
+`common.sh` 只允许定义项目根目录、Python module 名称、结果根目录、通用启动函数；禁止在这里写 DIAG/RegH 算法分支、默认超参矩阵或数据处理。`scripts/train/run_full.sh` 只表达一套正式训练 preset；未来增加新实验 preset 时放到对应 `train/ablation/eval/smoke` 子目录，不继续往一个大脚本里追加 case。
 
 - [ ] **Step 4: Smoke script**
 
@@ -1050,8 +1050,8 @@ Expected：layer0/1 均有 `best_diag.pt/metrics.json/train_log.jsonl`；artifac
 
 ```text
 native_nvfp4 -> native semantic runtime
-direct_hif4  -> D=I, R64 off, real HiF4
-r64_only     -> D=I, R64 on, real HiF4
+direct_hif4  -> D=I, RegH off, real HiF4
+r64_only     -> D=I, RegH on, real HiF4
 artifact     -> fresh source native model + apply conversion_state, real HiF4
 ```
 
@@ -1137,12 +1137,12 @@ Summary row 至少：`method, arc_easy, arc_challenge, mmlu_pro_300, aime25_avg5
 ```text
 E0 原生 NVFP4
 E1 Direct HiF4
-E2 HiF4 + R64 only
+E2 HiF4 + RegH only
 E3 fusable DIAG
-E4 fusable DIAG -> R64
+E4 fusable DIAG -> RegH
 E5 online DIAG
-E6 online DIAG -> R64
-E7 online R64 -> DIAG
+E6 online DIAG -> RegH
+E7 online RegH -> DIAG
 ```
 
 E0/E1/E2 不训练 DIAG；E3–E7 按主协议训练。
@@ -1196,7 +1196,7 @@ c4
 
 - [ ] **Step 1: README 只记录稳定协议**
 
-必须说明 native H16 vs R64、online 两顺序、fusable 四 D 与 fold、source-specific mask、teacher generation/judge、progressive layer_joint、rollback、fake-QDQ 第一阶段限制，以及 smoke/full/eval 命令。README 还必须增加“扩展指南”小节，分别明确新增 calibration source、reconstruction loss、fixed transform、benchmark 时只需要修改哪些文件/dispatch 条目；不要写成需要理解整个 trainer 才能扩展的隐式流程。
+必须说明 native H16 vs RegH、online 两顺序、fusable 四 D 与 fold、source-specific mask、teacher generation/judge、progressive layer_joint、rollback、fake-QDQ 第一阶段限制，以及 smoke/full/eval 命令。README 还必须增加“扩展指南”小节，分别明确新增 calibration source、reconstruction loss、fixed transform、benchmark 时只需要修改哪些文件/dispatch 条目；不要写成需要理解整个 trainer 才能扩展的隐式流程。
 
 - [ ] **Step 2: 跑新增测试**
 
@@ -1239,7 +1239,7 @@ bash Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction/scrip
 
 - [ ] **Step 6: 正式 run 启动时打印并落盘 resolved config**
 
-至少：source snapshot、36/252 coverage、diag mode/R64/order/scope/loss、lr/epochs/scheduler/clamp、calib source/count/seed、teacher policy/attempts/32768、batch、layer range。只写可读配置，不生成 hash/checksum。
+至少：source snapshot、36/252 coverage、diag mode/RegH/order/scope/loss、lr/epochs/scheduler/clamp、calib source/count/seed、teacher policy/attempts/32768、batch、layer range。只写可读配置，不生成 hash/checksum。
 
 - [ ] **Step 7: 做一次维护性代码审查**
 
@@ -1255,7 +1255,7 @@ bash Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction/scrip
 4. 禁止 fusable q/k/v 分别学独立 pre-norm D。
 5. 禁止 gate 在 SiLU 前增加独立 output D。
 6. 禁止 GQA 展开后每个 Q head 独立学习 `D_VO`。
-7. 禁止 O 的 R64 G64 跨 attention head。
+7. 禁止 O 的 RegH G64 跨 attention head。
 8. 禁止 `s1k_teacher_cot` question token 进入 reconstruction loss。
 9. 禁止把 S1K 统一截成 1024。
 10. 禁止每层重新随机 calibration 或重新生成 teacher CoT。
@@ -1292,7 +1292,7 @@ bash Native_NVFP4_HiF4_Linear_Puncture/experiments/e2e_diag_reconstruction/scrip
 11. Source 消融只跑 best fusable / best online，不产生不必要笛卡尔积。
 12. Finalist 可跑 AIME25 avg@5，并统一报告相对原生 NVFP4 的 pp drop。
 13. 最终目录符合 `core/data/training/evaluation/cli/scripts` 分类，shell preset 按 `smoke/train/ablation/eval` 分类。
-14. DIAG/R64 数学只有 `core/transforms.py` 一处实现，loss 只有 `training/losses.py` 一处实现；fold/trainer/eval 无重复公式。
+14. DIAG/RegH 数学只有 `core/transforms.py` 一处实现，loss 只有 `training/losses.py` 一处实现；fold/trainer/eval 无重复公式。
 15. 新代码不包含 SHA/hash/checksum/tensor fingerprint，不包含额外完整性框架或 broad fallback 异常层。
 16. README 明确写出“如何新增 calibration source / loss / fixed transform / benchmark”的最短修改入口，确保后续功能增加不需要重构整套 pipeline。
 

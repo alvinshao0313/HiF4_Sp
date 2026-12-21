@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from ..diag_gradient.r64_transform import r64_matrix
+from ..fixed_rotations import regh_matrix
 from ..norm_fusion.q30_rotation_check import block_matrix, reference_qdq
 from ..qwen3_mxfp4_r16x2.transform import r16x2_matrix
 from . import rotation_examples
@@ -122,7 +122,7 @@ def select_window(losses, star_score, offsets, size):
 def measure_format(inputs, offsets, row_ids, token_ids, fmt, population):
     size = FORMATS[fmt]
     h = block_matrix(size, signed=False)
-    r = r64_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
+    r = regh_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
     signs = (h.sign().cuda(), r.sign().cuda())
     losses, star_score = group_losses(inputs, size, signs, population)
     result = select_window(losses, star_score, offsets, size)

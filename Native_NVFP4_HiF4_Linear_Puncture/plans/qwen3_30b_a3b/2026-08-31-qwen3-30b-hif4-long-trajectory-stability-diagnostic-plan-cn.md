@@ -18,11 +18,11 @@
 
 Phase-A 当前有三个值得验证的现象：
 
-1. E2 `R64-only` 在 ARC 类固定上下文 likelihood 任务上较接近/优于 Direct HiF4，但 MMLU-Pro reasoning 表现偏低；
+1. E2 `RegH-only` 在 ARC 类固定上下文 likelihood 任务上较接近/优于 Direct HiF4，但 MMLU-Pro reasoning 表现偏低；
 2. E3 fusable DIAG 没有表现出 E2 那样明显的 reasoning drop；
-3. 8B Linear 穿刺中 `DIAG→R64` 的局部输出 NMSE 明显优于单独 DIAG/R64，但 30B MoE E4 并未出现同幅度的端到端叠加收益。
+3. 8B Linear 穿刺中 `DIAG→RegH` 的局部输出 NMSE 明显优于单独 DIAG/RegH，但 30B MoE E4 并未出现同幅度的端到端叠加收益。
 
-本实验不能预设“R64 产生随机信息损失”。R64 是正交变换，无量化时本身不丢信息。需要区分的是：
+本实验不能预设“RegH 产生随机信息损失”。RegH 是正交变换，无量化时本身不丢信息。需要区分的是：
 
 \[
 Q(XR),\;Q(WR)
@@ -53,7 +53,7 @@ Q(XDR),\;Q(WD^{-1}R)
 
 若成立，可表述为：
 
-> R64/DIAG+R64 改变 HiF4 量化误差后，在越来越长的 reasoning state 分布上出现持续偏移；free-run 分叉是这种 state drift 的结果之一。
+> RegH/DIAG+RegH 改变 HiF4 量化误差后，在越来越长的 reasoning state 分布上出现持续偏移；free-run 分叉是这种 state drift 的结果之一。
 
 不能表述为“每个 token 独立随机噪声线性累加”。
 
@@ -70,7 +70,7 @@ Q(XDR),\;Q(WD^{-1}R)
 
 若成立，更准确的结论是：
 
-> R64 的残余量化误差方向提高了模型在小 decision margin 位置发生 token rank reversal 的概率，导致 autoregressive trajectory bifurcation。
+> RegH 的残余量化误差方向提高了模型在小 decision margin 位置发生 token rank reversal 的概率，导致 autoregressive trajectory bifurcation。
 
 ## H3：MoE router boundary amplification
 
@@ -106,9 +106,9 @@ Q(XDR),\;Q(WD^{-1}R)
 |---|---|---|
 | E0 | native NVFP4 | Phase-A E0 |
 | E1 | Direct HiF4 | Phase-A E1 |
-| E2 | R64-only | Phase-A E2 |
+| E2 | RegH-only | Phase-A E2 |
 | E3 | adopted fusable DIAG | Phase-A E3 |
-| E4 | adopted fusable DIAG + R64 | Phase-A E4 |
+| E4 | adopted fusable DIAG + RegH | Phase-A E4 |
 
 正式 free-run 固定：
 
@@ -580,7 +580,7 @@ Cursor 需要在自动报告基础上再补一个不改原始统计的人工结�
 
 ---
 
-# 15. 必须回答的问题 A：R64 的误差是否真的“越生成越差”
+# 15. 必须回答的问题 A：RegH 的误差是否真的“越生成越差”
 
 对 E2 比较：
 
@@ -675,7 +675,7 @@ router_topk_exact(uniform probes)
 
 ## Case D1：E4 local hidden 也比 E2/E3 更差
 
-说明在 30B MoE fusable 参数化下，`DIAG→R64` 本身就没有复现 8B independent-linear 的局部协同；优先检查共享 `D_QKV/D_VO/D_UD` 的自由度约束，而不是归因长轨迹。
+说明在 30B MoE fusable 参数化下，`DIAG→RegH` 本身就没有复现 8B independent-linear 的局部协同；优先检查共享 `D_QKV/D_VO/D_UD` 的自由度约束，而不是归因长轨迹。
 
 ## Case D2：E4 local hidden/NMSE 更好，但 final logit KL/free-run 更差
 
@@ -860,4 +860,4 @@ E4 D1/D2/D3/D4 classification
 决定下一轮算法优化目标
 ```
 
-本轮到这里结束。Cursor 不在本轮自动启动新的 DIAG/R64 训练或 component ablation；先把机制证据闭环整理清楚。
+本轮到这里结束。Cursor 不在本轮自动启动新的 DIAG/RegH 训练或 component ablation；先把机制证据闭环整理清楚。

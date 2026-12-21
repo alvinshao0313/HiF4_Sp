@@ -147,9 +147,9 @@ master gate/up/down
 → apply_hif4_fused_moe(use_r64=False)
 ```
 
-### E2 R64-only
+### E2 RegH-only
 
-权重必须使用当前 semantic 定义相同的 R64 transform，再做 HiF4 QDQ；activation R64 由：
+权重必须使用当前 semantic 定义相同的 RegH transform，再做 HiF4 QDQ；activation RegH 由：
 
 ```text
 apply_hif4_fused_moe(..., use_r64=True)
@@ -157,7 +157,7 @@ apply_hif4_fused_moe(..., use_r64=True)
 
 完成。
 
-不得对 activation 重复做 R64。
+不得对 activation 重复做 RegH。
 
 ### E3 / E4 fusable DIAG
 
@@ -436,7 +436,7 @@ stress >= 0.99
 1. E0 fused builder 的 `a13/a2` 与 operator parity 已验证值一致；
 2. HiF4 `w13=[gate,up]` 顺序；
 3. E1 identity-D weight materialization 与现有 direct HiF4 semantic 单 expert 输出一致；
-4. E2 R64 不发生 activation double-rotation；
+4. E2 RegH 不发生 activation double-rotation；
 5. E3/E4 D_GU identity gate；
 6. frozen routing 下 fused adapter 返回 shape/dtype/router metadata 正确；
 7. stress probe builder deterministic、无越界、包含所有 mandatory positions。

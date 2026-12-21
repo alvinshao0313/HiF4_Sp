@@ -33,7 +33,7 @@ def prepare(root, previous):
                     previous_controller={"pid": controller.pid, "created": controller.create_time(), "command": controller.cmdline()},
                     order=["direct_gpu_validation", "direct_probe", "direct_formal", "wait_native",
                            "r64_gpu_validation", "r64_probe", "r64_formal", "comparison"],
-                    gpu_policy="Direct: GPU0-3. Native remains GPU4-7. R64 uses GPU4-7 after native and direct complete.",
+                    gpu_policy="Direct: GPU0-3. Native remains GPU4-7. RegH uses GPU4-7 after native and direct complete.",
                     placement_authorization="User: 用0-3先测试直转的吧")
     (root / "checkpoints").symlink_to(previous / "checkpoints", target_is_directory=True)
     for variant, devices in (("direct", "0,1,2,3"), ("r64", "4,5,6,7")):

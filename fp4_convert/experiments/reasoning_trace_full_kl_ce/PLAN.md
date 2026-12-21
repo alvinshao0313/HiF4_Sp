@@ -6,7 +6,7 @@
 
 原 B 是 `reasoning_trace_calibration/continue_20261016T135141Z` 的 `matrix_norm_native_traces`，不使用后续蒸馏 checkpoint 初始化。复用其原 128 条训练、32 条验证完整轨迹，含原始 prompt、thinking 和最终回答，不重新生成或按正确性筛选。
 
-两组都继续训练第 47 层已有普通投影 per-G64 matrix 与 input/post-attention norm，训练 B 的 final RMSNorm；head 新增 32 个单位初始化 64×64 输入侧 matrix。共 40,638,464 个参数。前 47 层、router、Q/K norm、embedding、全部基础投影及基础 head 冻结。参数、梯度及 AdamW 动量 FP32，前向与导出 BF16。沿用 HiF4 激活 R64/QDQ 与末层可微权重融合；head 不量化、不增加在线变换。
+两组都继续训练第 47 层已有普通投影 per-G64 matrix 与 input/post-attention norm，训练 B 的 final RMSNorm；head 新增 32 个单位初始化 64×64 输入侧 matrix。共 40,638,464 个参数。前 47 层、router、Q/K norm、embedding、全部基础投影及基础 head 冻结。参数、梯度及 AdamW 动量 FP32，前向与导出 BF16。沿用 HiF4 激活 RegH/QDQ 与末层可微权重融合；head 不量化、不增加在线变换。
 
 ## 两个目标
 

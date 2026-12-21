@@ -4,7 +4,7 @@
 
 ## 2026-11-16 格式转换章节补充实验
 
-[格式转换章节补充实验计划](2026-11-16-thesis-format-conversion-supplement-plan-cn.md)：排除 AIME，固定 MMLU-Pro、LCB、GSM8K、ARC-E/C；将 R64＋scale 搜索与 R64＋HiF4-GPTQ 并列为强基线，补最终方法机制、单侧正交消融与已有短程模型的精度/成本对照。
+[格式转换章节补充实验计划](2026-11-16-thesis-format-conversion-supplement-plan-cn.md)：排除 AIME，固定 MMLU-Pro、LCB、GSM8K、ARC-E/C；将 RegH＋scale 搜索与 RegH＋HiF4-GPTQ 并列为强基线，补最终方法机制、单侧正交消融与已有短程模型的精度/成本对照。
 
 当前为计划，新增适配和 GPU 实验尚未执行；具体复用范围、启动顺序和资源安排见正文。以下计划保留各自研究问题与历史语境，不因本次补实验重新启动全部旧任务。
 
@@ -42,7 +42,7 @@
 - 依据 clean LCB task loss 设置 Gate A/B/C，自动停止不再必要的昂贵机制实验；
 - 已否定/弱化的 decode-length accumulation、低-margin enrichment、router-topk enrichment、exact rejoin rescue/poison 不再重复；
 - RQ1 默认 MoE-first，只在关键 layer 做 production same-input `e=q+p`；
-- E2 R64、DIAG 只在 clean task loss 和主机制都确认后作为机制探针；
+- E2 RegH、DIAG 只在 clean task loss 和主机制都确认后作为机制探针；
 - DIAG 机制不再直接用 adopted E3，优先 candidate，必要时以 E5 Online DIAG 作 diagnostic upper-bound；
 - E4 不进入本轮；
 - 不恢复旧 semantic replay，也不重新构造第二套 decoder/runtime。

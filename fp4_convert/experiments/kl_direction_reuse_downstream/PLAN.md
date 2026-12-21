@@ -19,7 +19,7 @@
 ## 2. 参数和目标定义
 
 - 可学习参数严格复用 `non_equivalent_reconstruction` 的 `LayerParameters(group)`：输入 G64 group 矩阵参数，以及当前层的两个 RMSNorm 参数。
-- base quantized weights、激活侧 R64 和其它非指定参数全部冻结。
+- base quantized weights、激活侧 RegH 和其它非指定参数全部冻结。
 - 当前层训练完成后，重新生成更新学生前缀下的后续层输入；后续层不能继续使用旧学生前缀的激活。
 - native teacher 的最终 logits、逐层 output 和 router target 固定为原始 native targets。
 - `full_mse` 使用标准 MSE，不使用 NMSE。

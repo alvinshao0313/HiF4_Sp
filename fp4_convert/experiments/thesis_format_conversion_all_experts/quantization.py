@@ -99,7 +99,7 @@ def gptq_layer(base, samples, hidden, output):
                      "zero_diagonal": int((diagonal == 0).sum()), "columns": block.columns,
                      "hessian_trace": float(diagonal.sum()), "hessian_group": group_index,
                      "group_hessian_seconds": collect_seconds,
-                     "input_scope": "all valid tokens, R64 before activation QDQ"}
+                     "input_scope": "all valid tokens, RegH before activation QDQ"}
             stats[name] = entry
             write_json(stats, output / "coverage.json")
             started = time.monotonic()

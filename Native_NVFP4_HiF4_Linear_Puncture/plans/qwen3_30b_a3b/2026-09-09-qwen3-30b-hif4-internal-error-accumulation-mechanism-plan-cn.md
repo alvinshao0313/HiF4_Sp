@@ -1639,7 +1639,7 @@ O0/O1/O2/O3_full/O3_topk/O4 必须使用同一组 source mix、同一组 train s
 - 同一 DIAG init；
 - 同一 optimizer / LR / steps；
 - 同一 quantizer；
-- 同一 R64 开关；
+- 同一 RegH 开关；
 - 不因某 objective 单独增加训练预算；
 - research candidate 阶段不使用 objective-specific rollback 掩盖失败。
 
@@ -2679,9 +2679,9 @@ selected-layer objective 对比阶段可以冻结 baseline state 以保证 O0/O1
 
 ```text
 E1 Direct HiF4
-E2 R64
+E2 RegH
 E3 adopted Fusable DIAG
-E4 adopted Fusable DIAG + R64
+E4 adopted Fusable DIAG + RegH
 ```
 
 只跑 core structural capture，比较：

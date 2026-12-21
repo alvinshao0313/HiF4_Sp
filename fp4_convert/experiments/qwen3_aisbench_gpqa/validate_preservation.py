@@ -1,4 +1,4 @@
-"""Check the inactive H32 extension against the original direct/R64 kernel."""
+"""Check the inactive H32 extension against the original direct/RegH kernel."""
 import argparse
 import ast
 import importlib.util
@@ -47,7 +47,7 @@ def validate(output):
                 rows.append({"variant": variant, "shape": [tokens, width], "codes_scales_rotation_qdq_exact": True})
     save(output, {"status": "passed", "device": torch.cuda.get_device_name(), "checks": rows,
                   "packed_gemm_and_routed_experts_ast_unchanged": True, "source_sha256": hashes})
-    print(f"Preserved direct/R64: {len(rows)} real GPU shape checks; GEMM and MoE source unchanged", flush=True)
+    print(f"Preserved direct/RegH: {len(rows)} real GPU shape checks; GEMM and MoE source unchanged", flush=True)
 
 
 if __name__ == "__main__":

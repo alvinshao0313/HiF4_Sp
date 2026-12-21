@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from ..diag_gradient.r64_transform import r64_matrix
+from ..fixed_rotations import regh_matrix
 from ..norm_fusion.q30_rotation_check import block_matrix
 from ..qwen3_mxfp4_r16x2.transform import r16x2_matrix
 from . import rotation_examples
@@ -55,7 +55,7 @@ def measure_window(inputs, archive, example, fmt, fields, window_selected=False)
     if not torch.equal(groups, groups.bfloat16().float()) or not torch.isfinite(groups).all():
         raise ValueError("Projection inputs must be finite BF16 values")
     h = block_matrix(size, signed=False)
-    r = r64_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
+    r = regh_matrix(dtype=torch.float64) if size == 64 else r16x2_matrix(dtype=torch.float64)
     signs = (h.sign().cuda(), r.sign().cuda())
     values, rebuilt = coordinates_and_qdq(groups.bfloat16(), size, signs, 1.0 / (size ** .5))
     groups_per_token = SIDE // size

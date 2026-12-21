@@ -11,7 +11,7 @@
 ## 模型、来源与配置
 
 目标为保留的 `results/aime25_repeats/matrix_norm_20261015T081958Z/export`：48 层、
-128 专家、top-k=8、`fusable_r64` runtime ABI 3。权重仍为 BF16 导出，在线 R64 与
+128 专家、top-k=8、`fusable_r64` runtime ABI 3。权重仍为 BF16 导出，在线 RegH 与
 HiF4 激活 QDQ 保留；没有改变原权重或既有结果。
 
 固定参考 commit 为 `3ac1169c9a48f6cda2477975a024aadba5d02f8b`，按该版本复现公式、
@@ -34,7 +34,7 @@ top-1000 支持上的 `KL(unpruned || pruned)`，不含 tail。
 
 1. eager 路径的嵌套 MoE helper 会无显式路径查找 sidecar，不能只依赖模型构造期
    current-config。校准入口须像根 `main.py` 一样设置 `HIF4_RUNTIME_SPEC_PATH`。
-   新 worker 核对隐式/显式 sidecar 为同一份；两张卡均实测 R64 已启用。
+   新 worker 核对隐式/显式 sidecar 为同一份；两张卡均实测 RegH 已启用。
 2. vLLM 的 top-3/4 专用求和核逐次 BF16 舍入，top-8 使用通用求和。同一输入
    `[1,2^-8,2^-8]` 实测分别为 `1.0`、`1.0078125`。
    compact 只执行保留专家的 GEMM，最终专家输出补零至原 top-8 再使用原求和核，
@@ -76,7 +76,7 @@ GSM8K test 全部 1319 题，98% 定义为本轮剪枝分数除以 top-8 分数�
 代替新基线，不扩展到其他任务。
 
 新增 `evaluate.py` 的有限工作流、固定本地数据的 `evaluation_main.py`、训练集专家预算
-匹配 `budget.py` 和离线 `evaluation_report.py`。保留原 HiF4 权重、激活 QDQ、R64 与评分器。
+匹配 `budget.py` 和离线 `evaluation_report.py`。保留原 HiF4 权重、激活 QDQ、RegH 与评分器。
 各组使用新缓存，固定 top-6 仍调用原入口的 `--num_experts_per_tok 6`；全量结束后核对
 逐题 prompt、gold、实际缓存 input token，并报告正确数、得失题、相对保留率与 Ban
 实际 selected/dispatched 数。没有按测试准确率选 lambda。
@@ -183,7 +183,7 @@ lambda=0.7 即测得平均 6.068739，无需继续搜参；未读取 test 准确
 
 用户要求补测 Ban 下的 MMLU-Pro、LCB、AIME25@5。固定使用已完成的正式 C4 512 条
 校准文件，不重新校准或按新任务分数调参；lambda=0.7、k_min=5、compact，保留原
-HiF4 权重、R64、激活 QDQ 与根 main.py 的 lighteval/vLLM 路径。本轮仅运行 Ban，
+HiF4 权重、RegH、激活 QDQ 与根 main.py 的 lighteval/vLLM 路径。本轮仅运行 Ban，
 没有额外启动同轮 top-8 或固定 top-6 基线，因此本轮三项结果不能直接写成同轮保持率。
 
 MMLU-Pro 按项目默认 max_samples=300，LCB v6 为全部 175 题，AIME25 为全部 30 题×5

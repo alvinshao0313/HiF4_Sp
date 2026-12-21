@@ -1,12 +1,12 @@
 # 2026-11-16：格式转换补充实验实施
 
-2026-11-23 论文回填。Qwen3-30B-A3B 的独立校准消融采用各方法共同完成的第一轮，列出五项全量任务的绝对得分。比较固定 R64、加入逐组尺度搜索、加入 GPTQ，以及采用 S1K 或自生成语料的逐层重构。ARC-C/E 统一从原评测文件取 `acc_norm,none`。转换及导出用成功作业的实际卡时，独立开发评测和共享语料生成分别计时。九任务主结果及原定五次均值仍保留各自的完成条件。[首轮原始分数和计时索引](../../../LaTeX/tables/qwen30b_calibration_ablation.json) · [论文逐表复核](../../../LaTeX/tables/README.md#逐表复核与补测范围2026-11-23)
+2026-11-23 论文回填。Qwen3-30B-A3B 的独立校准消融采用各方法共同完成的第一轮，列出五项全量任务的绝对得分。比较固定 RegH、加入逐组尺度搜索、加入 GPTQ，以及采用 S1K 或自生成语料的逐层重构。ARC-C/E 统一从原评测文件取 `acc_norm,none`。转换及导出用成功作业的实际卡时，独立开发评测和共享语料生成分别计时。九任务主结果及原定五次均值仍保留各自的完成条件。[首轮原始分数和计时索引](../../../LaTeX/tables/qwen30b_calibration_ablation.json) · [论文逐表复核](../../../LaTeX/tables/README.md#逐表复核与补测范围2026-11-23)
 
 2026-11-20 北京时间15:49：用户明确要求停止当前两组旧协议补轮。已核对PID、启动时间及所属进程树，停止GPU0、1的GPTQ接续控制器2868819和GPU4、5的matrix_norm接续控制器2868820及其子进程，共14个进程；全部已退出，无需SIGKILL。两份接续`status.json`已标记`stopped_by_user`，不再推进剩余队列。保留GPTQ前3轮、A20/B20各前4轮、当前未完成MMLU-Pro输出、模型和所有日志；未生成最终五轮均值。停止证据：[GPTQ](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/s1k_all_experts_20261118T032650Z/stops/user_stop_20261120T074912Z/stop_record.json)、[matrix_norm](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/matrix_norm_repeats_20261118T034732Z/stops/user_stop_20261120T074912Z/stop_record.json)。没有停止其他GPU任务或启动替代评测。
 
 论文适用范围：已有完整结果仍可按实际轮数和旧协议作为补充证据；当前固定seed1234五轮、ARC raw acc/seed42、LCB输出38912、eager/batched4096，与[新版九任务主表](../../../Native_NVFP4_HiF4_Linear_Puncture/plans/2026-11-19-fp4-paper-experiments-cn.md)的三种seed、ARC acc_norm、统一输出32768和执行设置不同，不能直接混表。模型、转换和训练成本仍可保留复用。此次停止是用户的执行决定，不是方法失效的实验结论。下述“运行中”均为历史时点记录；本次无新增通用经验。
 
-2026-11-20：R64＋scale已于北京时间07:41完成五任务各5轮，20个评测进程均退出0，完整输入/原始缓存/协议核验及算术均值汇总通过。[正式五次结果](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/REPORT.md)、[独立scale结果与成本](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/scale_mean5.json)及[运行记录](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/RUN.md)已更新；原成功转换计时433.744秒，正式评测阶段耗时合计44.788小时，GPU6、7已释放。GPTQ与两版matrix_norm仍在各自队列补轮，暂不作最终五次结果的跨方法优劣结论。无新增通用经验，不删除模型或原始证据。
+2026-11-20：RegH＋scale已于北京时间07:41完成五任务各5轮，20个评测进程均退出0，完整输入/原始缓存/协议核验及算术均值汇总通过。[正式五次结果](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/REPORT.md)、[独立scale结果与成本](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/scale_mean5.json)及[运行记录](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/c4_20261118T024647Z/RUN.md)已更新；原成功转换计时433.744秒，正式评测阶段耗时合计44.788小时，GPU6、7已释放。GPTQ与两版matrix_norm仍在各自队列补轮，暂不作最终五次结果的跨方法优劣结论。无新增通用经验，不删除模型或原始证据。
 
 2026-11-19：[同A20 S1K、全token全专家GPTQ的转换与评测](../../../Native_NVFP4_HiF4_Linear_Puncture/results/thesis_format_conversion_supplement/s1k_all_experts_20261118T032650Z/RUN.md)已确认48/48层转换完成，全部6,144个专家校准覆盖通过，49个导出分片摘要一致，退出0，wall time约15.476小时。用户要求直接评测，导出模型TP2短测已通过，GPU0、1已启动五任务各五轮评测（控制器1221133），保留独立预测缓存，完成后自动汇总五次均值。正式状态以该RUN的`evaluation_handoff.json`及jobs为准；转换完成不代表下游评测完成。GPU4、5的matrix_norm与GPU6、7的scale原队列继续，无新增方法效果结论。
 
@@ -22,13 +22,13 @@
 
 准备核实：A20/B20 和三个 e5 的48层训练、模型分片均可用；逐分片摘要已核验。A20 的参数化、student、训练循环、loss、ModelOpt 解码和传播关键源码与历史训练摘要一致。full_e5/B20 的完整训练数据摘要一致，random/coverage 保留原完整序列选择。开发64 math＋64 code IDs、隔离清单、实际评测 Arrow 和 prompt/token/gold 已绑定到 RUN。
 
-native/direct/R64/A20/B20 的五任务首轮、random50_e5 的三项 reasoning 首轮经核查可复用。额外 native MMLU-Pro 独立轮已核验；另外的 LCB/GSM8K 引用指向同一原始生成，不能增加重复次数。direct/R64 旧导出的49个权重分片已缺失，评测记录和缓存仍在；补评测须从同源有效权重重新固定转换，无需训练。
+native/direct/RegH/A20/B20 的五任务首轮、random50_e5 的三项 reasoning 首轮经核查可复用。额外 native MMLU-Pro 独立轮已核验；另外的 LCB/GSM8K 引用指向同一原始生成，不能增加重复次数。direct/RegH 旧导出的49个权重分片已缺失，评测记录和缓存仍在；补评测须从同源有效权重重新固定转换，无需训练。
 
 已完成的必要验证：scale 第0层388个投影采用 full 搜索，MSE不劣于所含标准候选，BF16值和保存重载完全一致；最长四条完整序列的 attention/实际专家 gate、up、down 运行时 Linear 检查一致。正交组两层×两轮的完整最长 train/val batch 通过前向、反向、AdamW更新、验证选优、严格重载和传播；峰值约34.6 GB，FP32正交性最大误差约1.43e-6。CPU检查覆盖变长输入的 GPTQ Gram 累计、G64核心输出和full搜索独立枚举。GPTQ第0层以128条完整序列、1,272,746有效token完成388投影，无未访问投影，整层导出重载输出完全一致，退出码0。正式scale/GPTQ转换已分别在GPU0/1启动并确认计算，控制器PID为3633721/3633722；最终完成状态仍以RUN对应JSON/日志为准。
 
 工程经验：主线 `_state_to_tensors()` 会执行标准权重QDQ，因此搜索/GPTQ选定值必须直接保存；新导出器复用 tokenizer、非层张量和runtime sidecar协议，另走已量化权重保存路径。此证据说明导出语义，**不是权重MSE改善带来下游精度改善的证明**。边界见[量化执行经验](../lessons/fake_quant_boundaries.md)与[评测证据经验](../lessons/evaluation_evidence.md)。
 
-后续：两条强基线转换及完整五任务×五次；固定在线R64正交重构和五任务×五次；full/coverage先补LCB与MMLU-Pro各五次；机制32条验证序列、代表层0/15/31/47与真实vLLM路径接入仍按计划推进。无新增方法效果结论，不把短测当最终准确率。
+后续：两条强基线转换及完整五任务×五次；固定在线RegH正交重构和五任务×五次；full/coverage先补LCB与MMLU-Pro各五次；机制32条验证序列、代表层0/15/31/47与真实vLLM路径接入仍按计划推进。无新增方法效果结论，不把短测当最终准确率。
 
 ## 2026-11-17 GPTQ校准扩充
 

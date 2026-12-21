@@ -273,7 +273,7 @@ def materialize_moe_identity_checkpoint(
     use_r64: bool = False,
     keep_eval_ckpt: bool = True,
 ) -> Path:
-    """Materialize direct-HiF4 or R64-only MoE checkpoints without DIAG artifacts."""
+    """Materialize direct-HiF4 or RegH-only MoE checkpoints without DIAG artifacts."""
     src = Path(source_snapshot)
     out = ensure_dir(output_dir)
     _copy_json_without_quantization(src / "config.json", out / "config.json")

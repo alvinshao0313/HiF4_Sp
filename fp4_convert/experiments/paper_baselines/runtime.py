@@ -15,6 +15,7 @@ from vllm.model_executor.layers.fused_moe.moe_align_block_size import moe_align_
 from vllm.model_executor.layers.fused_moe.unquantized_fused_moe_method import UnquantizedFusedMoEMethod
 from vllm.model_executor.layers.linear import LinearBase, RowParallelLinear, UnquantizedLinearMethod, register_weight_loader_v2_supported_method
 from vllm.model_executor.layers.quantization.base_config import QuantizationConfig
+from vllm.model_executor.layers.quantization.hif4_runtime import trace_hif4_runtime_event
 from vllm.model_executor.layers.quantization.modelopt import ModelOptFp8KVCacheMethod, ModelOptFp8LinearMethod
 from vllm.model_executor.layers.vocab_parallel_embedding import ParallelLMHead
 from vllm.model_executor.parameter import ModelWeightParameter
@@ -37,6 +38,8 @@ class TargetLinear(UnquantizedLinearMethod):
         self.divisor = self.config.divisor(self.prefix, layer.weight.device)
 
     def apply(self, layer, x, bias=None):
+        trace_hif4_runtime_event("paper_dense_apply", prefix=self.prefix,
+                                 target=self.config.target, method=self.config.method)
         a = self.config.activation(x, self.divisor, sharded=isinstance(layer, RowParallelLinear))
         return F.linear(a, layer.weight, bias)
 
@@ -107,6 +110,8 @@ class TargetExperts(FusedMoEMethodBase):
         return None
 
     def apply(self, layer, x, topk_weights, topk_ids, shared_experts_input):
+        trace_hif4_runtime_event("paper_moe_apply", prefix=self.prefix,
+                                 target=self.config.target, method=self.config.method)
         if layer.apply_router_weight_on_input:
             raise ValueError("Expected routing weights on the second GEMM")
         tokens, hidden = x.shape

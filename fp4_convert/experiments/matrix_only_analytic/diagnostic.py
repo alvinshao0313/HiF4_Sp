@@ -94,7 +94,7 @@ def run(root):
                   "scope": manifest["scope"], "native_snapshot": manifest["native_snapshot"]}
         write_json(report, root / "report.json")
         lines = ["# H-only CPU 单 Linear 结果", "", "原生 Qwen3-30B-A3B-NVFP4 第0层 q_proj，权重4096×2048。",
-                 "固定原生 norm、基础权重与激活 R64；两线程 CPU，seed=42。4条train与4条validation各取64个token，共256+256。",
+                 "固定原生 norm、基础权重与激活 RegH；两线程 CPU，seed=42。4条train与4条validation各取64个token，共256+256。",
                  "层0 embedding + RMSNorm在attention之前逐token独立；本取样方式不适用于更深层或完整block。", "",
                  "| 方法 | 验证选优步/扫块 | 初始验证NMSE | 选优验证NMSE | 最后验证NMSE | 含测量耗时/s | 扣除测量耗时/s |",
                  "| --- | --- | --- | --- | --- | --- | --- |"]
@@ -103,7 +103,7 @@ def run(root):
                          f"{selections[method]['validation']['nmse']:.9g} | {result['curve'][-1]['validation']['nmse']:.9g} | "
                          f"{result['fit_seconds_including_validation']:.3f} | {result['solver_seconds_excluding_measurement']:.3f} |")
         lines += ["", "Adam 20步，lr=3e-4；解析2次顺序扫块，阻尼0.01，真实QDQ回溯步长1/0.5/0.25/0.125/0.0625。",
-                  "初始R64参与验证选优。NMSE是平方误差和/教师输出平方和，不是准确率。",
+                  "初始RegH参与验证选优。NMSE是平方误差和/教师输出平方和，不是准确率。",
                   "解析更新保留完整跨块Gram；闭式求解只针对冻结量化残差的二次代理，原含量化问题仍非凸。",
                   "本次为BF16操作数/输出的HiF4 QDQ数值验证，不是packed HiF4计算核或整模型速度测试。",
                   "验证集用于选优，只支持局部诊断；没有独立测试集、整层误差或下游精度结果。", "",

@@ -55,8 +55,8 @@ CUDA_VISIBLE_DEVICES=0,1,2 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -u -m 
 
 保持两阶段逐层算法，重新在 235B 上训练模型专属参数：
 
-1. E4 初始化：fusable DIAG + 固定 R64，block-delta NMSE，S1K 完整文本 128 train / 32 validation、seed=42，20 epochs/层，batch=4，AdamW、lr=0.005、weight decay=0、cosine，log2 DIAG clamp [-4,4]。沿用原 E4 的 progressive student 输入和 adopted DIAG / rollback 定义。
-2. Group-top-mass：冻结融合 DIAG 后的基础权重，训练每个输入 G64 独立 64×64 非等价矩阵及两个 RMSNorm；普通矩阵初始化 R64，router 为 I64，在线 R64 固定。block-delta NMSE + top_mass router KL，k=8、T=1、λ=1；辅助梯度在 MoE norm 之前 detach。相同 S1K 拆分、20 epochs/层、batch=4、lr=1e-4、AdamW、weight decay=0、cosine，按每层验证目标选已训练 epoch，不增加 LoRA 或其他参数类型。
+1. E4 初始化：fusable DIAG + 固定 RegH，block-delta NMSE，S1K 完整文本 128 train / 32 validation、seed=42，20 epochs/层，batch=4，AdamW、lr=0.005、weight decay=0、cosine，log2 DIAG clamp [-4,4]。沿用原 E4 的 progressive student 输入和 adopted DIAG / rollback 定义。
+2. Group-top-mass：冻结融合 DIAG 后的基础权重，训练每个输入 G64 独立 64×64 非等价矩阵及两个 RMSNorm；普通矩阵初始化 RegH，router 为 I64，在线 RegH 固定。block-delta NMSE + top_mass router KL，k=8、T=1、λ=1；辅助梯度在 MoE norm 之前 detach。相同 S1K 拆分、20 epochs/层、batch=4、lr=1e-4、AdamW、weight decay=0、cosine，按每层验证目标选已训练 epoch，不增加 LoRA 或其他参数类型。
 
 模型维度变化不允许复用 30B 的 DIAG 张量、已训练矩阵或 hidden cache。235B 使用独立校准缓存，核对 tokenizer/template、实际样本 ID 和完整文本语义；不因模型规模增大截短 S1K。
 

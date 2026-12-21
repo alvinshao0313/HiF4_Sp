@@ -21,7 +21,7 @@ mean_loss = (loss_MMLU-Pro + loss_LCB + loss_GSM8K + loss_ARC-E + loss_ARC-C) / 
 
 ## 当前证据与实验优先级
 
-1. `group_top_mass` 已完成 48 层训练并有完整模型，来自 `non_equivalent_reconstruction/full48_20260915T084300Z/group_top_mass`。其设置是 E4 DIAG 初始化、per-G64 非等价矩阵、两个 RMSNorm、block-delta NMSE + top_mass router KL；128/32 条 S1K，20 epochs/层，batch 4，AdamW lr=1e-4。初始矩阵普通投影为 R64，router 为 I64，基础权重冻结。
+1. `group_top_mass` 已完成 48 层训练并有完整模型，来自 `non_equivalent_reconstruction/full48_20260915T084300Z/group_top_mass`。其设置是 E4 DIAG 初始化、per-G64 非等价矩阵、两个 RMSNorm、block-delta NMSE + top_mass router KL；128/32 条 S1K，20 epochs/层，batch 4，AdamW lr=1e-4。初始矩阵普通投影为 RegH，router 为 I64，基础权重冻结。
 2. [残差 LoRA 五组结果](../../../Native_NVFP4_HiF4_Linear_Puncture/results/residual_lora_compensation/20260922T012547Z/downstream/COMPARISON.md)中，三种 r=4、alpha=8 配置的四项下游分数均低于 `group_top_mass`。局部 NMSE 改善不足以支持继续优先扩展残差参数。
 3. 本轮启动前 GSM8K 缺测，MMLU-Pro 只有 300 题结果。历史 E0 与候选实际 prompt 一致，但 E0 曾使用 2048 batched tokens，候选使用 4096；本轮统一为 4096，执行各自所需的原生 NVFP4 / HiF4 后端。
 4. `group_top_mass` 的两次 MMLU-Pro 300 题结果为 70.00% 和 74.33%。已核查实际输入相同，保存的模型配置仅模型路径不同，生成参数和引擎 seed 相同；299/300 个生成文本不同。原因尚未确定，不能只挑最高分认定恢复，也不能直接归因于不同 seed。

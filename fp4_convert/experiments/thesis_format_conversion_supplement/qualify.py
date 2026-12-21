@@ -46,8 +46,8 @@ def scale(root):
             rotated_input=torch.cat(capture.values).to("cuda:0")
             q=student.quantized[name]
             reference=F.linear(qdq_hif4_direct(rotated_input,output_dtype=torch.bfloat16),q)
-            # R64 is self-inverse; actual operator check uses the runtime QDQ on the
-            # real pre-R64 BF16 input reconstructed from its captured FP32 rotation.
+            # RegH is self-inverse; actual operator check uses the runtime QDQ on the
+            # real pre-RegH BF16 input reconstructed from its captured FP32 rotation.
             original=apply_r64_no_cross_head(rotated_input).to(torch.bfloat16)
             activation=hif4_r64_quantize_hifx4_triton(original)
             actual=F.linear(activation,q)
@@ -70,7 +70,7 @@ def scale(root):
             (orth.weight("q_proj",base.attention["q_proj"])-target).square().mean().backward()
             optimizer.step()
     activation_after=orth.projection(base.attention["q_proj"][:2],"q_proj",base.attention["q_proj"])[0]
-    if not torch.equal(activation_before,activation_after): raise ValueError("online activation R64 changed")
+    if not torch.equal(activation_before,activation_after): raise ValueError("online activation RegH changed")
     if torch.equal(before,orth.rotations["q_proj"]()): raise ValueError("Cayley coefficients did not update")
     error=orthogonality(orth)
     result={"complete":True,"scope":"real layer 0, all 388 conversions and exact export reload; full longest batch routed inputs",

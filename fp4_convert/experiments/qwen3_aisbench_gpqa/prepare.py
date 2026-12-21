@@ -77,7 +77,7 @@ def prepare(root):
         if status["status"] != "completed" or status["returncode"] != 0:
             raise ValueError(f"Incomplete prior formal evaluation: {variant}")
         checkpoint = Path(previous["source_snapshot"]).resolve()
-        # Current shared base includes H32 support added after the direct/R64 run.
+        # Current shared base includes H32 support added after the direct/RegH run.
         # Its inactive-branch equivalence is checked separately before GPU probes.
         reference = read(OLD_RUNS["fht32"] / "manifest.json") if variant in ("direct", "r64") else previous
         for name, digest in reference["source_sha256"].items():

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""先逐通道 DIAG、再 R64 块旋转（与 run_r64_channel 顺序相反）。
+"""先逐通道 DIAG、再 RegH 块旋转（与 run_r64_channel 顺序相反）。
 
 Y = Linear(Q_H((X*d) R), Q_H((W_N/d) R))
-R64 = kron(kron(H4, H4), H4) / 8
+RegH = kron(kron(H4, H4), H4) / 8
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def forward_y_diag_then_r64(
     *,
     use_ste: bool,
 ) -> torch.Tensor:
-    """先逐通道 DIAG，再 G64 右乘 R64，再两侧 HiF4。"""
+    """先逐通道 DIAG，再 G64 右乘 RegH，再两侧 HiF4。"""
     x_r = apply_r64_g64(x * d, compute_dtype=torch.float32, output_dtype=torch.float32)
     w_r = apply_r64_g64(w_n / d, compute_dtype=torch.float32, output_dtype=torch.float32)
     if use_ste:
@@ -90,7 +90,7 @@ def assert_unquant_diag_then_r64_equivalence(
     rel = float((y0 - y1).norm().item() / max(float(y0.norm().item()), 1e-30))
     if rel > EQUIV_REL_L2_MAX:
         raise RuntimeError(
-            f"未量化 DIAG→R64 乘积不等价: rel_L2={rel} > {EQUIV_REL_L2_MAX}"
+            f"未量化 DIAG→RegH 乘积不等价: rel_L2={rel} > {EQUIV_REL_L2_MAX}"
         )
 
 
@@ -330,7 +330,7 @@ def run(
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="先 DIAG 再 R64")
+    parser = argparse.ArgumentParser(description="先 DIAG 再 RegH")
     parser.add_argument("--config", type=str, default=None)
     parser.add_argument("--capture-run-id", type=str, default=DEFAULT_CAPTURE_RUN_ID)
     parser.add_argument("--run-id", type=str, default=None)

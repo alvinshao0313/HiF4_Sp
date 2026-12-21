@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
     lines = [
         "# NVFP4→HiF4 E2E 消融报告（暂不使用 Teacher-CoT）",
         "",
-        "研究问题：在不依赖 Teacher 自回归 CoT 的前提下，DIAG/R64 结构、训练机制和 calibration source 对 Qwen3-8B NVFP4→HiF4 转换的 E2E 影响。",
+        "研究问题：在不依赖 Teacher 自回归 CoT 的前提下，DIAG/RegH 结构、训练机制和 calibration source 对 Qwen3-8B NVFP4→HiF4 转换的 E2E 影响。",
         "",
         "实验设置：默认 `s1k_original` 128/32 seed=42；fake HiF4 QDQ；fast eval 为 ARC-E/C + MMLU-Pro 300；AIME25 avg@5 只跑 finalist。",
         "",

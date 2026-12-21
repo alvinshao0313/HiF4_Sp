@@ -1,4 +1,4 @@
-"""Finite, fail-fast continuation: native -> direct -> R64; never retries."""
+"""Finite, fail-fast continuation: native -> direct -> RegH; never retries."""
 from __future__ import annotations
 
 import argparse

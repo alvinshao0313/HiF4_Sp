@@ -78,7 +78,7 @@ def build_real_vllm(
         sidecar = candidate / "hif4_runtime_spec.pt"
         runtime = torch.load(sidecar, map_location="cpu", weights_only=False)
         if runtime["runtime_abi_version"] != 3 or runtime["use_r64"]:
-            raise RuntimeError("candidate must use ABI 3 without R64")
+            raise RuntimeError("candidate must use ABI 3 without RegH")
         spec = VllmEvalSpec(candidate, "none", True, sidecar, False)
         runtime_abi_version = 3
     # Real vLLM apply_model() RPCs callables to TP workers via msgpack.

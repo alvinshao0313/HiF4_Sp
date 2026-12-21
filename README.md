@@ -53,7 +53,7 @@ source /home/shaoyuantian/anaconda3/etc/profile.d/conda.sh
 conda activate hif4
 ```
 
-按实验 README 选择转换、验证或评测入口。正式实验记录模型和数据版本、转换范围、采样与评分协议、代码哈希、配置、日志及原始指标。结果可复用与否依赖这些条件，不由目录名决定。
+按实验 README 选择转换、验证或评测入口。正式实验记录模型和数据版本、转换范围、采样与评分协议、代码哈希、配置、日志及原始指标。MXFP4 还要核对[权重与激活的共享尺度规则](fp4_convert/experiments/paper_baselines/README.md#mx-scale)。结果可复用与否依赖这些条件，不由目录名决定。
 
 `3rdparty/vllm` 和 `3rdparty/lighteval` 是当前运行依赖，包含项目适配，不能直接换成未核验的上游安装。原 `NVFP4/llm-compressor` 的本地示例已归入 `archive/reference/llm_compressor_examples/`，无效子模块登记已退出跟踪；它不属于运行依赖。
 

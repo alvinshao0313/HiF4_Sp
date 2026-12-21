@@ -99,10 +99,10 @@ TASK19_QUESTIONS = (
     ("Q12", "E1 state injection 能否把 E0 决策推错？"),
     ("Q13", "first lexical divergence 与真正 accuracy-critical frontier 是否相距很远？"),
     ("Q14", "什么机制使 E1 无法正常结束 thinking？"),
-    ("Q15", "R64 在 formal sampled regression 中出现了哪些 observed recovery/翻牌？哪些又被 deterministic mechanism 证据支持？"),
-    ("Q16", "R64 是否降低了 HiF4 same-state QDQ error？"),
+    ("Q15", "RegH 在 formal sampled regression 中出现了哪些 observed recovery/翻牌？哪些又被 deterministic mechanism 证据支持？"),
+    ("Q16", "RegH 是否降低了 HiF4 same-state QDQ error？"),
     ("Q17", "如果局部 QDQ error 降了但 task 仍没恢复，问题出在哪一环？"),
-    ("Q18", "R64 是否主要改变局部能量排布/error direction，而不是简单减小误差？"),
+    ("Q18", "RegH 是否主要改变局部能量排布/error direction，而不是简单减小误差？"),
     ("Q19", "DIAG 在 formal sampled regression 中出现了哪些 observed recovery/翻牌？哪些又被 deterministic mechanism 证据支持？"),
     ("Q20", "DIAG 主要改变 channel scale/distribution、local injection、MoE error 还是 downstream decision？"),
     ("Q21", "为什么 DIAG 在 MMLU 能维持/恢复，但 LCB 仍只有约 0.223？"),
@@ -777,7 +777,7 @@ def build_task19_answers(artifacts: RunArtifacts, rq2: dict, thinking: dict, pun
         status="NOT_MEASURED" if not artifacts.compare_e0_e2 else "OK")
     put("Q17", "NOT_MEASURED" if not artifacts.compare_e1_e2 else "若 QDQ 降而 task 未恢复，检查 router/puncture/state reset。", tier=EVIDENCE_ASSOCIATION,
         status="NOT_MEASURED" if not artifacts.compare_e1_e2 else "OK")
-    put("Q18", "NOT_MEASURED" if not artifacts.compare_e0_e2 else "R64 分布机制需对照 rotation gain 与 error direction。", tier=EVIDENCE_ASSOCIATION,
+    put("Q18", "NOT_MEASURED" if not artifacts.compare_e0_e2 else "RegH 分布机制需对照 rotation gain 与 error direction。", tier=EVIDENCE_ASSOCIATION,
         status="NOT_MEASURED" if not artifacts.compare_e0_e2 else "OK")
 
     e3_ids = formal.get("observed_recovery_doc_ids", {}).get("E3", [])

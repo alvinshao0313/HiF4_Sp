@@ -16,7 +16,7 @@ GPU 0–7 均被其他用户进程占用，TP8 入口记录 `blocked_resources`�
   Q/KV heads=64/4，128 experts，top-8。
 - 校准协议：原生 TP8，数学/代码各 64 条训练、16 条验证，完整 token IDs、无正确性筛选。
   题簇划分 seed=42；生成/评测 seed=1234；生成参数及预算保持已确认方案。
-- 转换协议：固定激活 R64，训练 G64 自由矩阵和两处 norm；router 权重冻结，
+- 转换协议：固定激活 RegH，训练 G64 自由矩阵和两处 norm；router 权重冻结，
   block-delta NMSE，94 层×20 epochs、全局 batch=4、LR=`3e-4`。
 - 导出格式：BF16 HiF4 QDQ 权重与 W4A4 运行时 sidecar；无打包压缩或推理加速实测。
 

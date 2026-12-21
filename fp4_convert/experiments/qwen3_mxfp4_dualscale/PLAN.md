@@ -13,7 +13,7 @@
 | Dual-scale G256 | `dualscale_g256` | 沿全局 K 连续 256 个元素，FP32 scale | group32，原 floor 规则 |
 | Dual-scale G512 | `dualscale_g512` | 沿全局 K 连续 512 个元素，FP32 scale | group32，原 floor 规则 |
 
-主要比较已有直接 MXFP4 的 59.6970% 和原生 NVFP4 的 62.8788%，复用其完整结果及输入证据。已有旋转结果保留；UOS 完整结束并核验后可另列对照。本候选内层不使用 UOS c7.25，也不加入 R64、FHT 或 PNQ。
+主要比较已有直接 MXFP4 的 59.6970% 和原生 NVFP4 的 62.8788%，复用其完整结果及输入证据。已有旋转结果保留；UOS 完整结束并核验后可另列对照。本候选内层不使用 UOS c7.25，也不加入 RegH、FHT 或 PNQ。
 
 旧结果来源：[五组完整汇总](../../../Native_NVFP4_HiF4_Linear_Puncture/results/qwen3_mxfp4/r16x2_gpu03_20261110T040449Z/five_model_summary.json)。这些数值是 GPQA Diamond 1980 个回答的最终答案复核准确率，不是多数投票准确率。
 

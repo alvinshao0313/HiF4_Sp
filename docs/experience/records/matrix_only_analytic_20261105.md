@@ -6,7 +6,7 @@
 ## 实际配置与证据
 
 - 模型：`nvidia/Qwen3-30B-A3B-NVFP4`，snapshot `2538ded2a4edb247b4d2b4a8ba24e44bd4c017c3`。
-- 第0层`q_proj`真实4096×2048权重，32个G64矩阵；原生norm/基础权重、activation R64固定。
+- 第0层`q_proj`真实4096×2048权重，32个G64矩阵；原生norm/基础权重、activation RegH固定。
 - 既有隔离校准池最长4条train与4条validation，每条均匀取64个token，256+256；训练3 code+1 math，验证4 code。
   层0的embedding/RMSNorm逐token独立，本次输入无需执行上下文；不外推为更深层或专家投影的采样方法。
 - H-only Adam20步、lr=3e-4、无weight decay、固定学习率；闭式代理2次顺序扫块，阻尼0.01，真实QDQ回溯。
@@ -29,7 +29,7 @@ CUDA_VISIBLE_DEVICES='' python -u -m Native_NVFP4_HiF4_Linear_Puncture.experimen
 
 ## 结论与限制
 
-闭式代理两扫块分别接受32/32和23/32个块。末步训练NMSE下降46.60%，验证NMSE却比R64初值升高5.26%，
+闭式代理两扫块分别接受32/32和23/32个块。末步训练NMSE下降46.60%，验证NMSE却比RegH初值升高5.26%，
 验证选优因此保留初始H；Adam末步训练NMSE下降20.63%，验证NMSE下降12.47%，选中第20步。
 这证实当前解析更新能降低真实QDQ后的局部训练误差，但未证明能提供有效的留出集补偿。
 

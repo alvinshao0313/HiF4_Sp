@@ -1,4 +1,4 @@
-# Qwen3-8B Native NVFP4→HiF4 E2E DIAG/R64 消融实验执行计划
+# Qwen3-8B Native NVFP4→HiF4 E2E DIAG/RegH 消融实验执行计划
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to execute this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - 不修改 `Native_NVFP4_HiF4_Linear_Puncture` 之外的算法代码；评测只复用仓库已有 lm_eval/lighteval 能力。
-- 不改变现有 HiF4 quantizer、native H16、R64 数学、4 个 fusable DIAG 定义、STE、progressive layerwise reconstruction 的主方案语义。
+- 不改变现有 HiF4 quantizer、native H16、RegH 数学、4 个 fusable DIAG 定义、STE、progressive layerwise reconstruction 的主方案语义。
 - 正式比较默认固定：`calib_nsamples=128`、`calib_val_nsamples=32`、`calib_seed=42`、`diag_lr=5e-3`、`diag_epochs=20`、`diag_scheduler=cosine`、`diag_log2_clamp=-4,4`、`diag_batch_size=4`、`recon_loss=block_delta_nmse`、`calib_input_mode=progressive_student`、`layer_rollback=on`。
 - 默认 calibration 为 `s1k_teacher_cot + teacher_trace_policy=all`；结构/训练策略消融必须使用完全同一份 calibration token 序列。
 - 增加共享 calibration cache；禁止每个结构重新生成同一批 Teacher CoT。
@@ -38,7 +38,7 @@
 
 ```text
 结构：fusable / online
-R64：off / on
+RegH：off / on
 online 顺序：diag_then_rot / rot_then_diag
 训练粒度：layer_joint / linear_independent
 loss：block_delta_nmse / block_output_nmse / mse
@@ -719,12 +719,12 @@ Expected: 能打印当前可用 GPU 列表和正整数 slot；不启动任何训
 |---|---|---:|---|
 | E0 | Native NVFP4 | 否 | Teacher/reference |
 | E1 | Direct HiF4 | 否 | 直接转换损失 |
-| E2 | Direct HiF4 + R64 | 否 | R64 单独收益 |
+| E2 | Direct HiF4 + RegH | 否 | RegH 单独收益 |
 | E3 | Fusable DIAG | 是 | 可融合 DIAG 收益 |
-| E4 | Fusable DIAG→R64 | 是 | fusable 主候选 |
+| E4 | Fusable DIAG→RegH | 是 | fusable 主候选 |
 | E5 | Online DIAG | 是 | 最大自由度 DIAG 基线 |
-| E6 | Online DIAG→R64 | 是 | Linear 实验当前最强顺序 |
-| E7 | Online R64→DIAG | 是 | 顺序消融 |
+| E6 | Online DIAG→RegH | 是 | Linear 实验当前最强顺序 |
+| E7 | Online RegH→DIAG | 是 | 顺序消融 |
 
 - [ ] **Step 1: 由 E3 第一次运行创建共享 Teacher-CoT cache**
 
@@ -748,12 +748,12 @@ eval_seed=42
 至少计算以下直接比较：
 
 ```text
-E1 -> E2 : R64-only gain
+E1 -> E2 : RegH-only gain
 E1 -> E5 : Online DIAG gain
-E5 -> E6 : R64 after DIAG gain
+E5 -> E6 : RegH after DIAG gain
 E6 vs E7 : rotation order
-E3 vs E5 : fusable freedom cost without R64
-E4 vs E6 : fusable freedom cost with R64
+E3 vs E5 : fusable freedom cost without RegH
+E4 vs E6 : fusable freedom cost with RegH
 ```
 
 - [ ] **Step 5: 固定选择 best fusable / best online**
@@ -769,7 +769,7 @@ Online 只在 E5/E6/E7 中按同一规则选择。
 
 **Script:** `scripts/ablation/run_fusable_component_ablation.sh`
 
-**固定结构:** `fusable`、R64 off。这样只研究四组 D 本身，不让 R64 混入归因。
+**固定结构:** `fusable`、RegH off。这样只研究四组 D 本身，不让 RegH 混入归因。
 
 **实验：**
 
@@ -1054,7 +1054,7 @@ Finalist 之间互不依赖，每个 artifact 占一张 GPU，按 `parallel_slot
 
 最终报告固定包含 6 张主表：
 
-1. **结构消融 E0–E7**：Direct / R64 / DIAG / 顺序 / Fusable-vs-Online。
+1. **结构消融 E0–E7**：Direct / RegH / DIAG / 顺序 / Fusable-vs-Online。
 2. **Fusable DIAG 组件消融**：QKV / VO / GU / UD / Attention / MLP / All。
 3. **训练策略消融**：joint vs independent、progressive vs teacher、3 种 loss。
 4. **稳定性消融**：rollback ON/OFF、clamp vs none。
